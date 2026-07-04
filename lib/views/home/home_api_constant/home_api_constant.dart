@@ -16,5 +16,9 @@ class HomeApiConstant {
   static const String teamMemberDetails = "/team/member/"; // Append {id}/
   static const String teamMultipleMembersAdd = "/team/multiple-members-add/";
   static const String removeTeamMember = "/team/remove-member/";
-
+  // Subscription API Endpoints
+  static const String currentPlan = "/subscription/current-plan/";
+  static const String purchasePlan = "/subscription/purchase/";
+  static const String purchaseVerify = "/subscription/purchase-verify/";
+  static const String subscriptionPlans = '/subscription-plans/';
 }

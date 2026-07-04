@@ -124,10 +124,6 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                         _buildWaypointsSectionHeader(context),
                         SizedBox(height: context.h(8)),
                         _buildPermitRow(context),
-                        SizedBox(height: context.h(10)),
-                        Obx(() => controller.isWaypointsExpanded.value
-                            ? _buildWaypointList(context)
-                            : const SizedBox.shrink()),
                         SizedBox(height: context.h(14)),
                         _buildAddPermitButton(context),
                         SizedBox(height: context.h(14)),
@@ -198,10 +194,6 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                       _buildWaypointsSectionHeader(context),
                       SizedBox(height: context.h(8)),
                       _buildPermitRow(context),
-                      SizedBox(height: context.h(10)),
-                      Obx(() => controller.isWaypointsExpanded.value
-                          ? _buildWaypointList(context)
-                          : const SizedBox.shrink()),
                       SizedBox(height: context.h(14)),
                       _buildAddPermitButton(context),
                       SizedBox(height: context.h(14)),
@@ -256,30 +248,12 @@ class EditConfirmStartYourRoute extends StatelessWidget {
 
   Widget _buildPermitRow(BuildContext context) {
     return Obx(() {
-      final permits = controller.allPermits;
-      final permitCount = permits.isNotEmpty
-          ? permits.length
-          : homeCtrl.currentPermitIndex.value;
-
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: List.generate(permitCount, (index) {
-          int permitNum = index + 1;
-          bool isLast = permitNum == permitCount;
-
-          // Build waypoints for this permit from API data
-          List<String> permitWaypoints = [];
-          if (index < permits.length) {
-            final permit = permits[index];
-            final startLoc = permit['start_location'] ?? '';
-            if (startLoc.isNotEmpty) permitWaypoints.add(startLoc);
-            final wps = permit['waypoints'] as List? ?? [];
-            for (final wp in wps) {
-              permitWaypoints.add(wp['name'] ?? '');
-            }
-            final endLoc = permit['end_location'] ?? '';
-            if (endLoc.isNotEmpty) permitWaypoints.add(endLoc);
-          }
+        children: List.generate(controller.editablePermits.length, (pIdx) {
+          int permitNum = pIdx + 1;
+          bool isLast = pIdx == controller.editablePermits.length - 1;
+          final permit = controller.editablePermits[pIdx];
 
           return Padding(
             padding: EdgeInsets.only(bottom: isLast ? 0 : context.h(8)),
@@ -299,9 +273,9 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                     ),
                     SizedBox(width: context.w(8)),
                     GestureDetector(
-                      onTap: isLast
-                          ? controller.toggleWaypoints
-                          : () => controller.toggleStaticPermit(index),
+                      onTap: () {
+                        permit.isExpanded.value = !permit.isExpanded.value;
+                      },
                       child: Container(
                         width: context.w(22),
                         height: context.h(22),
@@ -310,11 +284,8 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                           borderRadius: BorderRadius.circular(context.r(5)),
                         ),
                         child: Obx(() {
-                          bool isExpanded = isLast
-                              ? controller.isWaypointsExpanded.value
-                              : (controller.expandedPermits[index] ?? true);
                           return Icon(
-                              isExpanded
+                              permit.isExpanded.value
                                   ? Icons.keyboard_arrow_up
                                   : Icons.keyboard_arrow_down,
                               color: Colors.white,
@@ -324,73 +295,15 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                     ),
                   ],
                 ),
-                // Show waypoints for this permit (same style as main waypoint list)
-                if (permitWaypoints.isNotEmpty &&
-                    (isLast
-                        ? false
-                        : (controller.expandedPermits[index] ?? true)))
-                  Padding(
-                    padding: EdgeInsets.only(top: context.h(4)),
-                    child: Column(
-                      children: List.generate(permitWaypoints.length, (wpIdx) {
-                        final isFirst = wpIdx == 0;
-                        final isEnd = wpIdx == permitWaypoints.length - 1 &&
-                            permitWaypoints.length > 1;
-                        final Color bg = (isFirst || isEnd)
-                            ? const Color(0xFF808080)
-                            : AppColors.white;
-                        final Color borderColor = isFirst
-                            ? _C.wpGreen
-                            : isEnd
-                                ? _C.wpRed
-                                : Colors.transparent;
-                        final double borderWidth =
-                            borderColor == Colors.transparent ? 0 : 2.0;
-                        final Color textColor =
-                            isEnd ? AppColors.white : AppColors.darkGray;
-
-                        return Padding(
-                          padding: EdgeInsets.only(bottom: context.h(2)),
-                          child: Row(
-                            children: [
-                              SizedBox(width: context.w(32)),
-                              Expanded(
-                                child: Container(
-                                  height: context.h(33),
-                                  decoration: BoxDecoration(
-                                    color: bg,
-                                    borderRadius:
-                                        BorderRadius.circular(context.r(4)),
-                                    border: Border.all(
-                                        color: borderColor, width: borderWidth),
-                                  ),
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Padding(
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: context.w(12)),
-                                      child: Text(
-                                        permitWaypoints[wpIdx],
-                                        style: TextStyle(
-                                          color: textColor,
-                                          fontSize: context.sp(16),
-                                          fontFamily: 'Lato',
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: context.w(32)),
-                            ],
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
+                Obx(() {
+                  if (permit.isExpanded.value) {
+                    return Padding(
+                      padding: EdgeInsets.only(top: context.h(10)),
+                      child: _buildWaypointList(context, pIdx),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                }),
               ],
             ),
           );
@@ -664,9 +577,10 @@ class EditConfirmStartYourRoute extends StatelessWidget {
     );
   }
 
-  Widget _buildWaypointList(BuildContext context) {
+  Widget _buildWaypointList(BuildContext context, int permitIndex) {
     return Obx(() {
-      if (controller.waypoints.isEmpty) {
+      final permit = controller.editablePermits[permitIndex];
+      if (permit.waypoints.isEmpty) {
         return Padding(
           padding: EdgeInsets.symmetric(vertical: context.h(12)),
           child: Text('No waypoints added',
@@ -677,15 +591,15 @@ class EditConfirmStartYourRoute extends StatelessWidget {
         );
       }
       return Column(
-        children: List.generate(controller.waypoints.length, (i) {
-          if (i >= controller.waypointControllers.length) {
+        children: List.generate(permit.waypoints.length, (wpIdx) {
+          if (wpIdx >= permit.waypointControllers.length) {
             return const SizedBox.shrink();
           }
           return Column(
             children: [
-              _buildWaypointRow(controller, i, context),
-              if (i < controller.waypoints.length - 1)
-                _buildAddButton(controller, i, context),
+              _buildWaypointRow(controller, permitIndex, wpIdx, context),
+              if (wpIdx < permit.waypoints.length - 1)
+                _buildAddButton(controller, permitIndex, wpIdx, context),
             ],
           );
         }),
@@ -696,17 +610,18 @@ class EditConfirmStartYourRoute extends StatelessWidget {
   // Waypoint input fields match home_screen.dart's route name field styling:
   // height 33, radius 4, font 16, white background — for visual consistency.
   Widget _buildWaypointRow(
-      ConfirmRouteController ctrl, int index, BuildContext context) {
+      ConfirmRouteController ctrl, int permitIndex, int wpIdx, BuildContext context) {
     return Obx(() {
-      if (index >= ctrl.waypoints.length ||
-          index >= ctrl.waypointControllers.length) {
+      final permit = ctrl.editablePermits[permitIndex];
+      if (wpIdx >= permit.waypoints.length ||
+          wpIdx >= permit.waypointControllers.length) {
         return const SizedBox.shrink();
       }
 
-      final isFirst = index == 0;
-      final isSelected = ctrl.selectedWaypointIndex.value == index;
+      final isFirst = wpIdx == 0;
+      final isSelected = ctrl.selectedPermitIndex.value == permitIndex && ctrl.selectedWaypointIndex.value == wpIdx;
       final isLast =
-          index == ctrl.waypoints.length - 1 && ctrl.waypoints.length > 1;
+          wpIdx == permit.waypoints.length - 1 && permit.waypoints.length > 1;
 
       final Color bg =
           (isFirst || isLast) ? const Color(0xFF808080) : AppColors.white;
@@ -719,7 +634,7 @@ class EditConfirmStartYourRoute extends StatelessWidget {
       final Color textColor = isLast ? AppColors.white : AppColors.darkGray;
 
       return GestureDetector(
-        onTap: () => ctrl.selectWaypoint(index),
+        onTap: () => ctrl.selectWaypoint(permitIndex, wpIdx),
         child: Padding(
           padding: EdgeInsets.only(bottom: context.h(2)),
           child: Row(
@@ -738,8 +653,8 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                     children: [
                       Expanded(
                         child: TextField(
-                          controller: ctrl.waypointControllers[index],
-                          onChanged: (v) => ctrl.updateWaypoint(index, v),
+                          controller: permit.waypointControllers[wpIdx],
+                          onChanged: (v) => ctrl.updateWaypoint(permitIndex, wpIdx, v),
                           textAlignVertical: TextAlignVertical.center,
                           style: TextStyle(
                               color: textColor,
@@ -767,8 +682,8 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                               context,
                               title: 'Speak Waypoint',
                               onDone: (text) {
-                                ctrl.updateWaypoint(index, text);
-                                ctrl.waypointControllers[index].text = text;
+                                ctrl.updateWaypoint(permitIndex, wpIdx, text);
+                                permit.waypointControllers[wpIdx].text = text;
                               },
                             );
                           },
@@ -797,7 +712,7 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                   child: GestureDetector(
                     onTap: () {
                       FocusScope.of(context).unfocus();
-                      ctrl.deleteWaypointAt(index);
+                      ctrl.deleteWaypointAt(permitIndex, wpIdx);
                     },
                     child: Icon(Icons.close,
                         color: AppColors.white, size: context.sp(24)),
@@ -813,7 +728,7 @@ class EditConfirmStartYourRoute extends StatelessWidget {
   }
 
   Widget _buildAddButton(
-      ConfirmRouteController ctrl, int index, BuildContext context) {
+      ConfirmRouteController ctrl, int permitIndex, int wpIdx, BuildContext context) {
     return Container(
       child: Row(
         children: [
@@ -821,7 +736,7 @@ class EditConfirmStartYourRoute extends StatelessWidget {
           GestureDetector(
             onTap: () {
               FocusScope.of(context).unfocus();
-              ctrl.addWaypointAt(index);
+              ctrl.addWaypointAt(permitIndex, wpIdx);
             },
             child: Container(
               width: context.w(18),
@@ -1092,18 +1007,20 @@ void showConfirmRouteInfoDialog(BuildContext context) {
               text: boldPart,
               style: TextStyle(
                 color: Colors.white,
-                fontSize: context.sp(15),
+                fontSize: context.sp(17),
                 fontFamily: 'Lato',
                 fontWeight: FontWeight.w700,
+                height: 1.55,
               ),
             ),
             TextSpan(
               text: normalPart,
               style: TextStyle(
                 color: Colors.white,
-                fontSize: context.sp(15),
+                fontSize: context.sp(17),
                 fontFamily: 'Lato',
                 fontWeight: FontWeight.w400,
+                height: 1.55,
               ),
             ),
           ],

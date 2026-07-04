@@ -81,7 +81,8 @@ class ReusableEnterEmailScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      SizedBox(height: isLandscape ? context.s(10) : context.h(21)),
+                      SizedBox(
+                          height: isLandscape ? context.s(10) : context.h(21)),
                       Text(
                         title,
                         style: TextStyle(
@@ -91,7 +92,8 @@ class ReusableEnterEmailScreen extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      SizedBox(height: isLandscape ? context.s(12) : context.h(21)),
+                      SizedBox(
+                          height: isLandscape ? context.s(12) : context.h(21)),
                       Text(
                         subtitle,
                         style: TextStyle(
@@ -149,7 +151,8 @@ class ReusableEnterEmailScreen extends StatelessWidget {
                               ),
                               isDense: true,
                               contentPadding: EdgeInsets.symmetric(
-                                  vertical: context.h(14), horizontal: context.w(15)),
+                                  vertical: context.h(14),
+                                  horizontal: context.w(15)),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
@@ -162,11 +165,13 @@ class ReusableEnterEmailScreen extends StatelessWidget {
                           width: double.infinity,
                           height: context.h(57),
                           onPressed: () {
-                            String email = controller.emailController.text.trim();
+                            String email =
+                                controller.emailController.text.trim();
 
                             if (email.isEmpty) {
                               Get.snackbar("Error", "Please enter your email",
-                                  backgroundColor: Colors.red.withValues(alpha: 0.8),
+                                  backgroundColor:
+                                      Colors.red.withValues(alpha: 0.8),
                                   colorText: Colors.white);
                               return;
                             }

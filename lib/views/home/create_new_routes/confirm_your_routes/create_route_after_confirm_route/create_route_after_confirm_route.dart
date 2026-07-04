@@ -265,8 +265,8 @@ class CreateRouteAfterConfirmRoute extends StatelessWidget {
             },
             child: SvgPicture.asset(
               'assets/icons/Question-Box-gray.svg',
-              width: context.w(20),
-              height: context.h(20),
+              width: context.w(24),
+              height: context.h(24),
             ),
           ),
         ),
@@ -310,8 +310,8 @@ class CreateRouteAfterConfirmRoute extends StatelessWidget {
           },
           child: SvgPicture.asset(
             'assets/icons/Question-Box-gray.svg',
-            width: context.w(20),
-            height: context.h(20),
+            width: context.w(24),
+            height: context.h(24),
           ),
         ),
       ],
@@ -533,8 +533,7 @@ class CreateRouteAfterConfirmRoute extends StatelessWidget {
                       if (Get.isRegistered<HomeController>()) {
                         Get.find<HomeController>().currentPermitIndex.value++;
                       }
-                      Get.offNamed(AppRoutes.confirmYourRoutes,
-                          arguments: {'routeId': routeId.toString()});
+                      Get.until((route) => route.settings.name == AppRoutes.confirmYourRoutes);
                     }
                   },
           )),

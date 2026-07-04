@@ -194,7 +194,7 @@ class _GetStartedSignInScreenState extends State<GetStartedSignInScreen> {
         /// SEND CODE BUTTON
         Obx(
           () => CustomButton(
-            text: controller.isSendingCode.value ? 'Sending...' : 'Send Code',
+            text: controller.isSendingCode.value ? 'SENDING...' : 'SEND CODE',
             width: context.w(120),
             height: context.h(40),
             backgroundColor: controller.isEmailValid.value

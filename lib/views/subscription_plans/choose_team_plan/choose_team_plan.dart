@@ -3,13 +3,174 @@ import 'package:right_routes/utils/responsive_ext.dart';
 import 'package:get/get.dart';
 import 'package:right_routes/core/routes/all_routes.dart';
 import 'package:right_routes/utils/colors.dart';
-
+import 'package:right_routes/core/constants/services/api_client.dart';
+import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
 import '../../../global_widgets/button_reusable_short_width.dart';
 import '../../../utils/assets_manager.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'dart:convert';
+import 'package:dio/dio.dart' as dio;
+// ─── Controller ─────────────────────────────────────────────────────────────
+
+import 'dart:convert';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:right_routes/core/constants/services/api_client.dart';
+import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
+import '../subscription_model/subscription_model.dart';
 
 class ChooseTeamPlanController extends GetxController {
-  RxString selected = "".obs;
+  var isLoadingPlans = false.obs;
+  var isSubscribing = false.obs;
+
+  var plan5 = Rxn<SubscriptionPlanModel>();
+  var plan10 = Rxn<SubscriptionPlanModel>();
+  var plan25 = Rxn<SubscriptionPlanModel>();
+  var plan50 = Rxn<SubscriptionPlanModel>();
+  var plan100 = Rxn<SubscriptionPlanModel>();
+
+  var selected = "".obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchPlans();
+  }
+
+  Future<void> fetchPlans() async {
+    isLoadingPlans.value = true;
+    try {
+      final uri = Uri.parse(
+        HomeApiConstant.baseUrl + HomeApiConstant.subscriptionPlans,
+      ).replace(queryParameters: {
+        'plan_type': 'team',
+        'billing_type': 'monthly',
+        'is_active': 'true',
+      });
+
+      final response = await ApiClient.get(uri);
+
+      if (response.statusCode == 200) {
+        final data = response.data is String ? jsonDecode(response.data) : response.data;
+        if (data['success'] == true) {
+          final List list = data['data'] ?? [];
+          
+          for (var item in list) {
+            final model = SubscriptionPlanModel.fromJson(item);
+            final limitStr = model.teamLimit?.toString() ?? '';
+            if (limitStr == '5') {
+              plan5.value = model;
+            } else if (limitStr == '10') {
+              plan10.value = model;
+            } else if (limitStr == '25') {
+              plan25.value = model;
+            } else if (limitStr == '50') {
+              plan50.value = model;
+            } else if (limitStr == '100') {
+              plan100.value = model;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to fetch team plans',
+          backgroundColor: Colors.red, colorText: Colors.white);
+    } finally {
+      isLoadingPlans.value = false;
+    }
+  }
+
+  Future<void> subscribe() async {
+    if (selected.value.isEmpty) {
+      Get.snackbar('Error', 'Please select a plan',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
+    int planId = -1;
+    if (selected.value == "plan5") {
+      planId = plan5.value?.id ?? -1;
+    } else if (selected.value == "plan10") {
+      planId = plan10.value?.id ?? -1;
+    } else if (selected.value == "plan25") {
+      planId = plan25.value?.id ?? -1;
+    } else if (selected.value == "plan50") {
+      planId = plan50.value?.id ?? -1;
+    } else if (selected.value == "plan100") {
+      planId = plan100.value?.id ?? -1;
+    }
+
+    if (planId == -1) {
+      Get.snackbar('Error', 'This plan is currently unavailable.',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
+    isSubscribing.value = true;
+    try {
+      final purchaseUrl = Uri.parse(HomeApiConstant.baseUrl + HomeApiConstant.purchasePlan);
+
+      final purchaseResponse = await ApiClient.post(
+        purchaseUrl,
+        body: dio.FormData.fromMap({'plan_id': planId.toString()}),
+      );
+
+      if (purchaseResponse.statusCode == 201 || purchaseResponse.statusCode == 200) {
+        final pData = purchaseResponse.data is String
+            ? jsonDecode(purchaseResponse.data)
+            : purchaseResponse.data;
+
+        if (pData['success'] == true && pData['data'] != null && pData['data']['uuid'] != null) {
+          final String uuid = pData['data']['uuid'];
+
+          final verifyUrl = Uri.parse(HomeApiConstant.baseUrl + HomeApiConstant.purchaseVerify);
+          final String platformStr = GetPlatform.isIOS ? 'ios' : 'android';
+
+          final verifyResponse = await ApiClient.post(
+            verifyUrl,
+            body: dio.FormData.fromMap({
+              'plan_id': planId.toString(),
+              'subscription_plan_uuid': uuid,
+              'platform': platformStr,
+            }),
+          );
+
+          if (verifyResponse.statusCode == 201 || verifyResponse.statusCode == 200) {
+            final vData = verifyResponse.data is String
+                ? jsonDecode(verifyResponse.data)
+                : verifyResponse.data;
+                
+            if (vData['success'] == true) {
+              Get.snackbar('Success', 'Subscription purchased successfully!',
+                  backgroundColor: Colors.green, colorText: Colors.white);
+              Get.offAllNamed(AppRoutes.teamManager);
+            } else {
+              Get.snackbar('Error', vData['message'] ?? 'Failed to verify purchase',
+                  backgroundColor: Colors.red, colorText: Colors.white);
+            }
+          } else {
+            final errorData = verifyResponse.data is String ? jsonDecode(verifyResponse.data) : verifyResponse.data;
+            Get.snackbar('Error', errorData['message'] ?? 'Failed to verify purchase with server',
+                backgroundColor: Colors.red, colorText: Colors.white);
+          }
+        } else {
+          Get.snackbar('Error', pData['message'] ?? 'Failed to get purchase UUID',
+              backgroundColor: Colors.red, colorText: Colors.white);
+        }
+      } else {
+        final errorData = purchaseResponse.data is String ? jsonDecode(purchaseResponse.data) : purchaseResponse.data;
+        Get.snackbar('Error', errorData['message'] ?? 'Failed to initiate purchase',
+            backgroundColor: Colors.red, colorText: Colors.white);
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'An error occurred during subscription',
+          backgroundColor: Colors.red, colorText: Colors.white);
+    } finally {
+      isSubscribing.value = false;
+    }
+  }
 }
+
+// ─── Screen ─────────────────────────────────────────────────────────────────
 
 class ChooseATeamPlan extends StatelessWidget {
   const ChooseATeamPlan({super.key});
@@ -87,49 +248,64 @@ class ChooseATeamPlan extends StatelessWidget {
                       SizedBox(height: context.h(19)),
 
                       /// 🔹 Plan Tiles (Set 1)
-                      Obx(() => _planTile(context: context, 
-                        title: "UP TO 5 DRIVERS",
-                        price: "\$69/MO",
-                        badge: null,
-                        selected: controller.selected.value == "plan5",
-                        onTap: () => controller.selected.value = "plan5",
-                      )),
+                      Obx(() {
+                        final price = controller.plan5.value?.price ?? "69.00";
+                        return _planTile(context: context, 
+                          title: "UP TO 5 DRIVERS",
+                          price: "\$$price/MO",
+                          badge: null,
+                          selected: controller.selected.value == "plan5",
+                          onTap: () => controller.selected.value = "plan5",
+                        );
+                      }),
                       SizedBox(height: context.h(12)),
 
-                      Obx(() => _planTile(context: context, 
-                        title: "UP TO 10 DRIVERS",
-                        price: "\$119/MO",
-                        badge: null,
-                        selected: controller.selected.value == "plan10",
-                        onTap: () => controller.selected.value = "plan10",
-                      )),
+                      Obx(() {
+                        final price = controller.plan10.value?.price ?? "119.00";
+                        return _planTile(context: context, 
+                          title: "UP TO 10 DRIVERS",
+                          price: "\$$price/MO",
+                          badge: null,
+                          selected: controller.selected.value == "plan10",
+                          onTap: () => controller.selected.value = "plan10",
+                        );
+                      }),
                       SizedBox(height: context.h(12)),
 
-                      Obx(() => _planTile(context: context, 
-                        title: "UP TO 25 DRIVERS",
-                        price: "\$249/MO",
-                        badge: null,
-                        selected: controller.selected.value == "plan25",
-                        onTap: () => controller.selected.value = "plan25",
-                      )),
+                      Obx(() {
+                        final price = controller.plan25.value?.price ?? "249.00";
+                        return _planTile(context: context, 
+                          title: "UP TO 25 DRIVERS",
+                          price: "\$$price/MO",
+                          badge: null,
+                          selected: controller.selected.value == "plan25",
+                          onTap: () => controller.selected.value = "plan25",
+                        );
+                      }),
                       SizedBox(height: context.h(12)),
                       /// 🔹 Plan Tiles (Set 2) – optional duplicate, different keys
-                      Obx(() => _planTile(context: context, 
-                        title: "UP TO 50 DRIVERS",
-                        price: "\$449/MO",
-                        badge: null,
-                        selected: controller.selected.value == "plan50",
-                        onTap: () => controller.selected.value = "plan50",
-                      )),
+                      Obx(() {
+                        final price = controller.plan50.value?.price ?? "449.00";
+                        return _planTile(context: context, 
+                          title: "UP TO 50 DRIVERS",
+                          price: "\$$price/MO",
+                          badge: null,
+                          selected: controller.selected.value == "plan50",
+                          onTap: () => controller.selected.value = "plan50",
+                        );
+                      }),
                       SizedBox(height: context.h(12)),
 
-                      Obx(() => _planTile(context: context, 
-                        title: "UP TO 100 DRIVERS",
-                        price: "\$749/MO",
-                        badge: null,
-                        selected: controller.selected.value == "plan100",
-                        onTap: () => controller.selected.value = "plan100",
-                      )),
+                      Obx(() {
+                        final price = controller.plan100.value?.price ?? "749.00";
+                        return _planTile(context: context, 
+                          title: "UP TO 100 DRIVERS",
+                          price: "\$$price/MO",
+                          badge: null,
+                          selected: controller.selected.value == "plan100",
+                          onTap: () => controller.selected.value = "plan100",
+                        );
+                      }),
                       SizedBox(height: context.h(10)),
 
                       SizedBox(
@@ -220,14 +396,16 @@ class ChooseATeamPlan extends StatelessWidget {
                             SizedBox(height: context.h(23)),
 
                             /// SUBSCRIBE BUTTON
-                            ButtonReusable(
-                              text: 'SUBSCRIBE',
+                            Obx(() => ButtonReusable(
+                              text: controller.isSubscribing.value ? 'PLEASE WAIT...' : 'SUBSCRIBE',
                               onPressed: () {
-                                Get.offAllNamed(AppRoutes.teamManager);
+                                if (!controller.isSubscribing.value) {
+                                  controller.subscribe();
+                                }
                               },
                               width: context.w(250),
                               height: context.h(55),
-                            ),
+                            )),
 
                             SizedBox(height: context.h(6)),
 
@@ -294,8 +472,10 @@ class ChooseATeamPlan extends StatelessWidget {
   }
 }
 
-/// PLAN TILE WIDGET
-Widget _planTile({required BuildContext context,
+// ─── Plan Tile — original design হুবহু same ──────────────────────────────────
+
+Widget _planTile({
+  required BuildContext context,
   required String title,
   required String price,
   required bool selected,
@@ -314,7 +494,7 @@ Widget _planTile({required BuildContext context,
       ),
       child: Row(
         children: [
-          /// CHECK CIRCLE
+          /// Check circle
           Container(
             width: context.w(24),
             height: context.h(24),
@@ -323,9 +503,7 @@ Widget _planTile({required BuildContext context,
               border: selected
                   ? Border.all(color: Colors.white, width: context.w(2))
                   : null,
-              color: selected
-                  ? AppColors.checkBoxColor
-                  : Colors.grey.shade500,
+              color: selected ? AppColors.checkBoxColor : Colors.grey.shade500,
             ),
             child: selected
                 ? const Icon(Icons.check, size: 18, color: Colors.white)
@@ -334,7 +512,7 @@ Widget _planTile({required BuildContext context,
 
           SizedBox(width: context.w(7)),
 
-          /// TITLE
+          /// Title
           Text(
             title,
             style: TextStyle(
@@ -347,9 +525,9 @@ Widget _planTile({required BuildContext context,
             ),
           ),
 
-          Spacer(),
+          const Spacer(),
 
-          /// PRICE + BADGE
+          /// Price + Badge
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -364,7 +542,6 @@ Widget _planTile({required BuildContext context,
                   letterSpacing: 1,
                 ),
               ),
-
               if (badge != null)
                 Container(
                   margin: EdgeInsets.only(top: context.h(6)),

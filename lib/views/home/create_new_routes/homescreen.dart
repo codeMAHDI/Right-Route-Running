@@ -34,7 +34,12 @@ class _HomescreenState extends State<Homescreen> {
         : Get.put(HomeController(), permanent: true);
 
     // Clear old data so previous route's start point doesn't auto-draw
-    _ctrl.resetNewRouteData();
+    // Deferred to post-frame to avoid triggering setState on TextEditingController listeners during build phase.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _ctrl.resetNewRouteData();
+      }
+    });
   }
 
   @override
@@ -237,8 +242,8 @@ class _HomescreenState extends State<Homescreen> {
           onTap: () => showRouteNameDialog(context),
           child: SvgPicture.asset(
             'assets/icons/Question-Box-gray.svg',
-            width: context.w(20),
-            height: context.h(20),
+            width: context.w(24),
+            height: context.h(24),
           ),
         ),
       ],
@@ -359,8 +364,8 @@ class _HomescreenState extends State<Homescreen> {
             onTap: () => dialogMap(context),
             child: SvgPicture.asset(
               'assets/icons/Question-Box-gray.svg',
-              width: context.w(20),
-              height: context.h(20),
+              width: context.w(24),
+              height: context.h(24),
             ),
           ),
         ),
@@ -399,8 +404,8 @@ class _HomescreenState extends State<Homescreen> {
             onTap: () => showPermitDialog(context),
             child: SvgPicture.asset(
               'assets/icons/Question-Box-gray.svg',
-              width: context.w(20),
-              height: context.h(20),
+              width: context.w(24),
+              height: context.h(24),
             ),
           ),
         ),

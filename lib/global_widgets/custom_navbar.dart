@@ -98,7 +98,9 @@ class _CustomNavbarState extends State<CustomNavbar> {
       onTap: () {
         if (Get.currentRoute == route) return;
         controller.changeTab(index);
-        Get.offAllNamed(route); // original: offAllNamed
+        Future.delayed(Duration.zero, () {
+          Get.offAllNamed(route);
+        });
       },
       child: Container(
         padding: EdgeInsets.symmetric(

@@ -252,11 +252,9 @@ class DriveController extends GetxController
   }
 
   void _updateBearing(double newBearing) {
-    double diff = newBearing - vehicleBearing.value;
+    double diff = (newBearing - vehicleBearing.value) % 360;
     if (diff > 180) {
       diff -= 360;
-    } else if (diff < -180) {
-      diff += 360;
     }
     _targetBearing = vehicleBearing.value + diff;
     try {

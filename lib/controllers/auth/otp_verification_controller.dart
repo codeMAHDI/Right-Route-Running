@@ -12,7 +12,7 @@ class OtpVerificationController extends GetxController {
   final RxBool isResending = false.obs;
 
   String email = '';
-  String nextRoute = AppRoutes.weLoggedYou;
+  String nextRoute = AppRoutes.individualTeam;
   String purpose = 'REGISTER';
 
   @override
@@ -33,7 +33,7 @@ class OtpVerificationController extends GetxController {
         email = args;
       } else if (args is Map) {
         email = args['email']?.toString() ?? '';
-        nextRoute = args['nextRoute']?.toString() ?? AppRoutes.weLoggedYou;
+        nextRoute = args['nextRoute']?.toString() ?? AppRoutes.individualTeam;
         purpose = args['purpose']?.toString() ?? 'REGISTER';
       }
     }
@@ -96,11 +96,7 @@ class OtpVerificationController extends GetxController {
 
           await AuthService.saveLoginStatus(true);
           
-          if (purpose == 'REGISTER') {
-            Get.offAllNamed(AppRoutes.homeScreen);
-          } else {
-            Get.offAllNamed(AppRoutes.weLoggedYou);
-          }
+          Get.offAllNamed(AppRoutes.individualTeam);
         } else {
           // Navigate based on next_step from the backend (Login Flow)
           if (nextStep == 'SUBMIT_PASSWORD') {

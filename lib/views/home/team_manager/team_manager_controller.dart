@@ -34,25 +34,21 @@ class TeamManagerController extends GetxController {
   final userListScrollController = ScrollController();
   final emailInputScrollController = ScrollController();
 
-  RxInt userLimit = 215.obs;
+  RxInt userLimit = 0.obs;
   RxInt currentUsers = 0.obs;
-  RxInt remainingSlots = 215.obs;
+  RxInt remainingSlots = 0.obs;
 
-  Timer? _searchDebouncer;
+  RxString planName = 'Loading...'.obs;
+  RxString renewalDate = 'Loading...'.obs;
+  RxString subscriptionId = 'Loading...'.obs;
 
   @override
   void onInit() {
     super.onInit();
+    fetchSubscriptionPlan();
     fetchTeamMembers();
 
-    searchController.addListener(() {
-      if (_searchDebouncer?.isActive ?? false) {
-        _searchDebouncer!.cancel();
-      }
-      _searchDebouncer = Timer(const Duration(milliseconds: 800), () {
-        fetchTeamMembers();
-      });
-    });
+
 
     emailInputController.addListener(() {
       _updateUserCount();
@@ -68,26 +64,38 @@ class TeamManagerController extends GetxController {
     });
   }
 
+  Future<void> fetchSubscriptionPlan() async {
+    try {
+      final url = Uri.parse(HomeApiConstant.baseUrl + HomeApiConstant.currentPlan);
+      final response = await ApiClient.get(url, headers: {'Content-Type': 'application/json'});
+      if (response.statusCode == 200) {
+        final responseData = response.data is String ? jsonDecode(response.data) : response.data;
+        if (responseData['success'] == true && responseData['data'] != null) {
+          final data = responseData['data'];
+          
+          userLimit.value = data['team_limit'] ?? 0;
+          planName.value = data['plan_name'] ?? 'Unknown Plan';
+          subscriptionId.value = data['stripe_subscription_id'] ?? 'N/A';
+          
+          if (data['expires_at'] != null) {
+            DateTime date = DateTime.parse(data['expires_at']);
+            renewalDate.value = '${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}/${date.year}';
+          } else {
+            renewalDate.value = 'N/A';
+          }
+          
+          _updateUserCount();
+        }
+      }
+    } catch (e) {
+      debugPrint("Fetch subscription plan error: $e");
+    }
+  }
+
   Future<void> fetchTeamMembers() async {
     isLoading.value = true;
     try {
       String baseUrl = HomeApiConstant.baseUrl + HomeApiConstant.teamMembers;
-      
-      List<String> queryParams = [];
-      if (enrolledFilter.value == 'Yes') {
-        queryParams.add('status=true');
-      } else if (enrolledFilter.value == 'No') {
-        queryParams.add('status=false');
-      }
-      
-      if (searchController.text.trim().isNotEmpty) {
-        queryParams.add('search=${Uri.encodeComponent(searchController.text.trim())}');
-      }
-      
-      if (queryParams.isNotEmpty) {
-        baseUrl += '?${queryParams.join('&')}';
-      }
-
       final url = Uri.parse(baseUrl);
       final response = await ApiClient.get(url, headers: {'Content-Type': 'application/json'});
       if (response.statusCode == 200) {
@@ -190,20 +198,39 @@ class TeamManagerController extends GetxController {
   }
 
   List<UserModel> parseMultipleEntries(String csvData) {
-    final lines = csvData
-        .split('\n')
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
-    final users = <UserModel>[];
-    for (final line in lines) {
-      final user = parseSingleEntry(line);
-      if (user != null) users.add(user);
+    try {
+      final normalizedCsv = csvData.replaceAll('\r\n', '\n');
+      final csvTable = const CsvToListConverter(eol: '\n').convert(normalizedCsv);
+      final users = <UserModel>[];
+      for (var row in csvTable) {
+        if (row.isEmpty) continue;
+        String name = '';
+        String email = '';
+        if (row.length >= 2) {
+          name = row[0].toString().trim();
+          email = row[1].toString().trim();
+        } else if (row.length == 1) {
+          email = row[0].toString().trim();
+          name = email.split('@').first;
+        }
+        
+        if (email.isNotEmpty && email.contains('@')) {
+           users.add(UserModel(
+               name: name, 
+               email: email, 
+               status: UserStatus.pending, 
+               isSelected: false));
+        }
+      }
+      return users;
+    } catch (e) {
+      return [];
     }
-    return users;
   }
 
   Future<void> addUserEmail() async {
+    if (isLoading.value) return;
+    
     final input = emailInputController.text.trim();
     if (input.isEmpty) {
       Get.snackbar('Error', 'Please enter user information',
@@ -222,11 +249,11 @@ class TeamManagerController extends GetxController {
       try {
         final url = Uri.parse('${HomeApiConstant.baseUrl}${HomeApiConstant.teamMemberDetails}${editingUser!.id}/');
         final response = await ApiClient.patch(url,
-          body: dio.FormData.fromMap({
+          body: {
             'username': updatedUser.name.isNotEmpty ? updatedUser.name : updatedUser.email.split('@')[0],
             'email': updatedUser.email,
             'status': true
-          }),
+          },
         );
         if (response.statusCode == 200 || response.statusCode == 201) {
           Get.snackbar('Success', 'User updated and invited successfully',
@@ -261,6 +288,12 @@ class TeamManagerController extends GetxController {
       return;
     }
 
+    if (usersToAdd.length > remainingSlots.value) {
+      Get.snackbar('Cannot Add', 'You only have ${remainingSlots.value} slots remaining.',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
     isLoading.value = true;
     try {
       final url = Uri.parse(HomeApiConstant.baseUrl + HomeApiConstant.teamMultipleMembersAdd);
@@ -269,11 +302,12 @@ class TeamManagerController extends GetxController {
         'email': u.email
       }).toList();
 
-      final response = await ApiClient.post(url, 
+      final response = await ApiClient.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'invite_user': inviteList
-        }), 
-        headers: {'Content-Type': 'application/json'}
+        }),
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -295,6 +329,8 @@ class TeamManagerController extends GetxController {
   }
 
   void importUsers() async {
+    if (isLoading.value) return;
+
     try {
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -320,6 +356,12 @@ class TeamManagerController extends GetxController {
             backgroundColor: Colors.red, colorText: Colors.white);
         return;
       }
+
+      if (users.length > remainingSlots.value) {
+        Get.snackbar('Cannot Import', 'You only have ${remainingSlots.value} slots remaining, but the CSV has ${users.length} users.',
+            backgroundColor: Colors.red, colorText: Colors.white);
+        return;
+      }
       
       isLoading.value = true;
       final url = Uri.parse(HomeApiConstant.baseUrl + HomeApiConstant.teamMultipleMembersAdd);
@@ -328,11 +370,12 @@ class TeamManagerController extends GetxController {
         'email': u.email
       }).toList();
 
-      final response = await ApiClient.post(url, 
+      final response = await ApiClient.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'invite_user': inviteList
-        }), 
-        headers: {'Content-Type': 'application/json'}
+        }),
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -354,6 +397,7 @@ class TeamManagerController extends GetxController {
   void _updateUserCount() {
     currentUsers.value = userList.length;
     remainingSlots.value = userLimit.value - currentUsers.value;
+    update(['add_button']);
   }
 
   bool canAddUsers() {
@@ -365,11 +409,11 @@ class TeamManagerController extends GetxController {
   }
 
   String get limitText {
-    return '${currentUsers.value}/${userLimit.value} Users enrolled';
+    return '+${remainingSlots.value}';
   }
 
   Color get limitColor {
-    return remainingSlots.value > 0 ? Colors.white : Colors.red;
+    return remainingSlots.value > 0 ? const Color(0xFF12A900) : Colors.red;
   }
 
   void cancelInput() {
@@ -379,6 +423,8 @@ class TeamManagerController extends GetxController {
   }
 
   void downloadSelected() {
+    if (isLoading.value) return;
+    
     final selected = filteredUserList.where((u) => u.isSelected).toList();
     if (selected.isEmpty) {
       Get.snackbar('Warning', 'Please select at least one user to download',
@@ -423,6 +469,8 @@ class TeamManagerController extends GetxController {
   }
 
   void resendSelected() {
+    if (isLoading.value) return;
+
     final selected = filteredUserList.where((u) => u.isSelected).toList();
     if (selected.isEmpty) {
       Get.snackbar('Warning', 'Please select at least one user',
@@ -454,6 +502,8 @@ class TeamManagerController extends GetxController {
   }
 
   void removeSelected() {
+    if (isLoading.value) return;
+
     final selected = filteredUserList.where((u) => u.isSelected).toList();
     if (selected.isEmpty) {
       Get.snackbar('Warning', 'Please select at least one user to remove',
@@ -465,15 +515,33 @@ class TeamManagerController extends GetxController {
       Get.back();
       isLoading.value = true;
       try {
+        List<int> memberIds = [];
         for (var user in selected) {
           if (user.id != null) {
-            final url = Uri.parse('${HomeApiConstant.baseUrl}${HomeApiConstant.teamMemberDetails}${user.id}/');
-            await ApiClient.delete(url, headers: {'Content-Type': 'application/json'});
+            memberIds.add(user.id!);
           }
         }
-        Get.snackbar('Success', 'Selected members removed successfully',
-            backgroundColor: Colors.green, colorText: Colors.white);
+
+        if (memberIds.isNotEmpty) {
+          final url = Uri.parse('${HomeApiConstant.baseUrl}${HomeApiConstant.removeTeamMember}');
+          final response = await ApiClient.post(
+            url,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'team_member_ids': memberIds,
+            }),
+          );
+
+          if (response.statusCode == 200 || response.statusCode == 201) {
+            Get.snackbar('Success', 'Selected members removed successfully',
+                backgroundColor: Colors.green, colorText: Colors.white);
+          } else {
+            Get.snackbar('Error', 'Failed to remove members',
+                backgroundColor: Colors.red, colorText: Colors.white);
+          }
+        }
       } catch (e) {
+        debugPrint("Remove member error: $e");
         Get.snackbar('Error', 'Failed to remove some members',
             backgroundColor: Colors.red, colorText: Colors.white);
       } finally {

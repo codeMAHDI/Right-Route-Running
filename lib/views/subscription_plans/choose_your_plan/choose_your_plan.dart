@@ -2,13 +2,150 @@ import 'package:flutter/material.dart';
 import 'package:right_routes/utils/responsive_ext.dart';
 import 'package:get/get.dart';
 import 'package:right_routes/utils/colors.dart';
-
+import 'package:url_launcher/url_launcher.dart';
+import 'dart:convert';
+import 'package:dio/dio.dart' as dio;
+import 'package:right_routes/core/constants/services/api_client.dart';
+import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
 import 'package:right_routes/core/routes/all_routes.dart';
 import '../../../global_widgets/button_reusable_short_width.dart';
 import '../../../utils/assets_manager.dart';
+import '../subscription_model/subscription_model.dart';
 
 class PlanController extends GetxController {
-  RxString selected = "".obs;
+  var isLoadingPlans = false.obs;
+  var isSubscribing = false.obs;
+  
+  // Storing the specific plans we find from the API
+  var monthlyPlan = Rxn<SubscriptionPlanModel>();
+  var annualPlan = Rxn<SubscriptionPlanModel>();
+
+  var selected = "".obs;
+  var selectedPlanId = (-1).obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchPlans();
+  }
+
+  Future<void> fetchPlans() async {
+    isLoadingPlans.value = true;
+    try {
+      final uri = Uri.parse(
+        HomeApiConstant.baseUrl + HomeApiConstant.subscriptionPlans,
+      ).replace(queryParameters: {
+        'plan_type': 'individual',
+        'is_active': 'true',
+      });
+
+      final response = await ApiClient.get(uri);
+
+      if (response.statusCode == 200) {
+        final data = response.data is String ? jsonDecode(response.data) : response.data;
+        if (data['success'] == true) {
+          final List list = data['data'] ?? [];
+          
+          for (var item in list) {
+            final model = SubscriptionPlanModel.fromJson(item);
+            final bType = model.billingType;
+            if (bType == 'MONTHLY') {
+              monthlyPlan.value = model;
+            } else if (bType == 'ANNUAL') {
+              annualPlan.value = model;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to fetch plans',
+          backgroundColor: Colors.red, colorText: Colors.white);
+    } finally {
+      isLoadingPlans.value = false;
+    }
+  }
+
+  Future<void> subscribe() async {
+    if (selected.value.isEmpty) {
+      Get.snackbar('Error', 'Please select a plan',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
+    int planId = -1;
+    if (selected.value == "monthly") {
+      planId = monthlyPlan.value?.id ?? -1;
+    } else if (selected.value == "annual") {
+      planId = annualPlan.value?.id ?? -1;
+    }
+
+    if (planId == -1) {
+      Get.snackbar('Error', 'This plan is currently unavailable.',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
+    isSubscribing.value = true;
+    try {
+      final purchaseUrl = Uri.parse(HomeApiConstant.baseUrl + HomeApiConstant.purchasePlan);
+
+      final purchaseResponse = await ApiClient.post(
+        purchaseUrl,
+        body: dio.FormData.fromMap({'plan_id': planId.toString()}),
+      );
+
+      if (purchaseResponse.statusCode == 201 || purchaseResponse.statusCode == 200) {
+        final pData = purchaseResponse.data is String
+            ? jsonDecode(purchaseResponse.data)
+            : purchaseResponse.data;
+
+        if (pData['success'] == true && pData['data'] != null && pData['data']['uuid'] != null) {
+          final String uuid = pData['data']['uuid'];
+
+          final verifyUrl = Uri.parse(HomeApiConstant.baseUrl + HomeApiConstant.purchaseVerify);
+          final String platformStr = GetPlatform.isIOS ? 'ios' : 'android';
+
+          final verifyResponse = await ApiClient.post(
+            verifyUrl,
+            body: dio.FormData.fromMap({
+              'plan_id': planId.toString(),
+              'subscription_plan_uuid': uuid,
+              'platform': platformStr,
+            }),
+          );
+
+          if (verifyResponse.statusCode == 201 || verifyResponse.statusCode == 200) {
+            final vData = verifyResponse.data is String
+                ? jsonDecode(verifyResponse.data)
+                : verifyResponse.data;
+                
+            if (vData['success'] == true) {
+              Get.snackbar('Success', 'Subscription purchased successfully!',
+                  backgroundColor: Colors.green, colorText: Colors.white);
+              Get.offAllNamed(AppRoutes.homeScreen); // Redirect to Home or appropriate screen
+            } else {
+              Get.snackbar('Error', vData['message'] ?? 'Failed to verify purchase',
+                  backgroundColor: Colors.red, colorText: Colors.white);
+            }
+          } else {
+            Get.snackbar('Error', 'Failed to verify purchase with server',
+                backgroundColor: Colors.red, colorText: Colors.white);
+          }
+        } else {
+          Get.snackbar('Error', 'Failed to get purchase UUID',
+              backgroundColor: Colors.red, colorText: Colors.white);
+        }
+      } else {
+        Get.snackbar('Error', 'Failed to initiate purchase',
+            backgroundColor: Colors.red, colorText: Colors.white);
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'An error occurred during subscription',
+          backgroundColor: Colors.red, colorText: Colors.white);
+    } finally {
+      isSubscribing.value = false;
+    }
+  }
 }
 
 class ChooseYourPlan extends StatelessWidget {
@@ -99,31 +236,33 @@ class ChooseYourPlan extends StatelessWidget {
                             SizedBox(height: context.h(11)),
 
                             /// ============== ANNUAL PLAN TILE =================
-                            Obx(
-                              () => _planTile(context: context, 
+                            Obx(() {
+                              final price = controller.annualPlan.value?.price ?? "119.99";
+                              return _planTile(context: context, 
                                 title: "ANNUAL PLAN",
-                                price: "\$119.99/YR",
+                                price: "\$$price/YR",
                                 badge: "Save 33%",
                                 selected: controller.selected.value == "annual",
                                 onTap: () =>
                                     controller.selected.value = "annual",
-                              ),
-                            ),
+                              );
+                            }),
 
                             SizedBox(height: context.h(13)),
 
                             /// MONTHLY PLAN TILE
-                            Obx(
-                              () => _planTile(context: context, 
+                            Obx(() {
+                              final price = controller.monthlyPlan.value?.price ?? "14.99";
+                              return _planTile(context: context, 
                                 title: "MONTHLY PLAN",
-                                price: "\$14.99/MO",
+                                price: "\$$price/MO",
                                 badge: null,
                                 selected:
                                     controller.selected.value == "monthly",
                                 onTap: () =>
                                     controller.selected.value = "monthly",
-                              ),
-                            ),
+                              );
+                            }),
 
                             SizedBox(height: context.h(10)),
 
@@ -167,14 +306,16 @@ class ChooseYourPlan extends StatelessWidget {
                               ),
                             ),
                             SizedBox(height: context.h(25)),
-                            ButtonReusable(
-                              text: 'SUBSCRIBE',
+                            Obx(() => ButtonReusable(
+                              text: controller.isSubscribing.value ? 'PLEASE WAIT...' : 'SUBSCRIBE',
                               onPressed: () {
-                                Get.offAllNamed(AppRoutes.homeScreen);
+                                if (!controller.isSubscribing.value) {
+                                  controller.subscribe();
+                                }
                               },
                               width: context.w(250),
                               height: context.h(55),
-                            ),
+                            )),
                             SizedBox(height: context.h(6)),
                             TextButton(
                               onPressed: () {

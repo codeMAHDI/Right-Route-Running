@@ -5,12 +5,12 @@ import 'package:right_routes/global_widgets/custom_buttons.dart';
 import 'package:right_routes/utils/responsive_ext.dart';
 import '../../../utils/assets_manager.dart';
 import '../../../utils/colors.dart';
-import 'package:right_routes/controllers/auth/login_controller.dart';
+import 'we_logged_controller.dart';
 
 class WeLoggedYou extends StatelessWidget {
   WeLoggedYou({super.key});
 
-  final loginController = Get.put(LoginController());
+  final weLoggedController = Get.put(WeLoggedController());
 
   @override
   Widget build(BuildContext context) {
@@ -106,17 +106,17 @@ class WeLoggedYou extends StatelessWidget {
                         // ======================== BUTTONS ======================
                         /// CONTINUE BUTTON
                         Obx(() => CustomButton(
-                              text: loginController.isLoading.value
+                              text: weLoggedController.isLoading.value
                                   ? 'LOADING...'
                                   : 'CONTINUE',
                               width: context.w(392),
                               backgroundColor: AppColors.orange,
-                              isLoading: loginController.isLoading.value,
+                              isLoading: weLoggedController.isLoading.value,
                               showSpinner: false,
-                              onPressed: loginController.isLoading.value
+                              onPressed: weLoggedController.isLoading.value
                                   ? null
                                   : () async {
-                                      await loginController
+                                      await weLoggedController
                                           .fetchUserInfoAndRoute();
                                     },
                               fontSize: 24,

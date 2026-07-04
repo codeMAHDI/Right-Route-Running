@@ -259,7 +259,9 @@ class LoginAccount extends StatelessWidget {
                         },
                   isLoading: controller.isLoading.value,
                   showSpinner: false,
-                  backgroundColor: controller.passwordText.value.isEmpty ? AppColors.medGray : AppColors.orange,
+                  backgroundColor: controller.passwordText.value.isEmpty
+                      ? AppColors.medGray
+                      : AppColors.orange,
                   height: context.h(58),
                 ),
               ),

@@ -8,9 +8,6 @@ import 'package:right_routes/utils/assets_manager.dart';
 import 'package:right_routes/utils/colors.dart';
 import 'package:right_routes/utils/responsive_ext.dart';
 
-import 'package:file_picker/file_picker.dart';
-import 'package:csv/csv.dart';
-import 'dart:io';
 
 // ============================================================
 // RESPONSIVE RULES (context-based, see responsive_ext.dart)
@@ -369,8 +366,8 @@ class CustomDialogs {
           padding: EdgeInsets.only(
               left: context.w(15),
               right: context.w(15),
-              top: context.w(20),
-              bottom: context.w(20)),
+              top: context.w(12),
+              bottom: context.w(12)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,10 +409,9 @@ class CustomDialogs {
                 'After import, tap on name or email to edit. Clicking on Add moves the list to the Users list above.',
                 style: GoogleFonts.lato(
                   color: Colors.white,
-                  fontSize: context.sp(16),
+                  fontSize: context.sp(17),
                   fontWeight: FontWeight.w500,
-                  // NO context.h
-                  height: 1.5,
+                  height: 1.55,
                 ),
               ),
             ],
@@ -438,10 +434,9 @@ class CustomDialogs {
         text: TextSpan(
           style: GoogleFonts.lato(
             color: Colors.white,
-            fontSize: context.sp(16),
+            fontSize: context.sp(17),
             fontWeight: FontWeight.w400,
-            // NO context.h on lineHeight
-            height: 1.5,
+            height: 1.55,
           ),
           children: [
             TextSpan(
@@ -638,12 +633,12 @@ class TeamManager extends StatelessWidget {
           ),
         ),
         SizedBox(height: context.h(8)),
-        _buildInfoText(context, 'Up to 100 users'),
-        _buildInfoText(context, 'Enrolled user total: 0 of 100'),
-        _buildInfoText(context, 'Renewal date: [Month/Day/Year]'),
-        _buildInfoText(context, 'Subscription ID: sub.100 monthly'),
+        Obx(() => _buildInfoText(context, 'Up to ${controller.userLimit.value} users')),
+        Obx(() => _buildInfoText(context, 'Enrolled user total: ${controller.currentUsers.value} of ${controller.userLimit.value}')),
+        Obx(() => _buildInfoText(context, 'Renewal date: ${controller.renewalDate.value}')),
+        Obx(() => _buildInfoText(context, 'Subscription ID: ${controller.subscriptionId.value}')),
         GestureDetector(
-          onTap: () => Get.toNamed(AppRoutes.chooseATeamPlan),
+          // onTap: () => Get.toNamed(AppRoutes.chooseATeamPlan),
           child: Text(
             'Upgrade / Downgrade',
             style: GoogleFonts.lato(
@@ -735,7 +730,7 @@ class TeamManager extends StatelessWidget {
                         onChanged: (String? newValue) {
                           if (newValue != null) {
                             controller.enrolledFilter.value = newValue;
-                            controller.fetchTeamMembers();
+                            controller.filterUsers(controller.searchController.text);
                           }
                         },
                         items: <String>['All', 'Yes', 'No']
@@ -970,6 +965,9 @@ class TeamManager extends StatelessWidget {
 
   Widget _buildTableRow(BuildContext context, int index) {
     return Obx(() {
+      if (index >= controller.filteredUserList.length) {
+        return const SizedBox.shrink();
+      }
       final user = controller.filteredUserList[index];
       final nameEmailColor = user.isSelected
           ? TeamManagerColors.primaryOrange
@@ -1082,8 +1080,8 @@ class TeamManager extends StatelessWidget {
           padding: EdgeInsets.only(
               left: context.w(15),
               right: context.w(15),
-              top: context.w(20),
-              bottom: context.w(20)),
+              top: context.w(12),
+              bottom: context.w(12)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1121,10 +1119,9 @@ class TeamManager extends StatelessWidget {
                 '• Select users and click action buttons for bulk operations',
                 style: GoogleFonts.lato(
                   color: Colors.white,
-                  fontSize: context.sp(16),
+                  fontSize: context.sp(17),
                   fontWeight: FontWeight.w400,
-                  // NO context.h
-                  height: 1.5,
+                  height: 1.55,
                 ),
               ),
             ],
@@ -1230,8 +1227,8 @@ class TeamManager extends StatelessWidget {
                 onTap: CustomDialogs.showHelpDialog,
                 child: SvgPicture.asset(
                   "assets/icons/Question-Box-gray.svg",
-                  height: context.h(21),
-                  width: context.w(21),
+                  height: context.h(24),
+                  width: context.w(24),
                 ),
               ),
             ],

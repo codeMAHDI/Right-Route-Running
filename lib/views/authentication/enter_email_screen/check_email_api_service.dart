@@ -19,7 +19,10 @@ class CheckEmailApiService {
 
       if (response.statusCode == 200) {
         final data = response.data;
-        return {'success': data is Map ? (data['success'] ?? true) : true, 'data': data};
+        return {
+          'success': data is Map ? (data['success'] ?? true) : true,
+          'data': data
+        };
       } else {
         final errorMsg = _extractError(response.data, 'Failed to check email');
         return {'success': false, 'message': errorMsg};

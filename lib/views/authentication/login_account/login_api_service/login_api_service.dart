@@ -28,7 +28,9 @@ class LoginApiService {
         return {
           'success': true,
           'data': data is Map ? data : {},
-          'message': data is Map ? (data['detail']?.toString() ?? 'OTP sent successfully') : 'OTP sent successfully',
+          'message': data is Map
+              ? (data['detail']?.toString() ?? 'OTP sent successfully')
+              : 'OTP sent successfully',
         };
       } else {
         return {
@@ -46,7 +48,8 @@ class LoginApiService {
   }
 
   // ─── SEND OTP ─────────────────────────────────────────────
-  Future<Map<String, dynamic>> sendOtp({required String email, required String purpose}) async {
+  Future<Map<String, dynamic>> sendOtp(
+      {required String email, required String purpose}) async {
     try {
       final url = Uri.parse(ApiConfig.fullResendOtpUrl);
       debugLog('SEND-OTP', 'POST $url | email: $email, purpose: $purpose');
@@ -64,7 +67,9 @@ class LoginApiService {
         final data = response.data;
         return {
           'success': true,
-          'message': (data is Map && data['message'] != null) ? data['message'] : 'OTP sent successfully'
+          'message': (data is Map && data['message'] != null)
+              ? data['message']
+              : 'OTP sent successfully'
         };
       } else {
         return {
@@ -110,6 +115,38 @@ class LoginApiService {
     }
   }
 
+  // ─── GET CURRENT PLAN ──────────────────────────────────────
+  Future<Map<String, dynamic>> getCurrentPlan() async {
+    try {
+      final url = Uri.parse(ApiConfig.fullCurrentPlanUrl);
+      debugLog('CURRENT-PLAN', 'GET $url');
+
+      final response = await ApiClient.get(
+        url,
+        requireAuth: true,
+      );
+
+      final statusCode = response.statusCode;
+      final data = response.data;
+      debugLog('CURRENT-PLAN-RESP', 'Status: $statusCode | Body: $data');
+
+      if (statusCode == 200 && data['success'] == true) {
+        return {
+          'success': true,
+          'data': data['data'],
+        };
+      } else {
+        return {
+          'success': false,
+          'message': data['message'] ?? 'Failed to get current plan',
+        };
+      }
+    } catch (e) {
+      debugLog('CURRENT-PLAN-ERROR', e.toString());
+      return {'success': false, 'message': 'Network error'};
+    }
+  }
+
   Future<Map<String, dynamic>> verifyOtp({
     required String email,
     required String otpCode,
@@ -117,7 +154,8 @@ class LoginApiService {
   }) async {
     try {
       final url = Uri.parse(ApiConfig.fullVerifyOtpUrl);
-      debugLog('VERIFY-OTP', 'POST $url | email: $email, otp: $otpCode, purpose: $purpose');
+      debugLog('VERIFY-OTP',
+          'POST $url | email: $email, otp: $otpCode, purpose: $purpose');
 
       final response = await ApiClient.post(
         url,
@@ -125,7 +163,11 @@ class LoginApiService {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
-        body: {'email': email.trim(), 'otp_code': otpCode.trim(), 'purpose': purpose},
+        body: {
+          'email': email.trim(),
+          'otp_code': otpCode.trim(),
+          'purpose': purpose
+        },
         requireAuth: false,
       );
 
@@ -134,7 +176,8 @@ class LoginApiService {
       final data = response.data;
 
       if ((response.statusCode == 200 || response.statusCode == 201) &&
-          (data is Map && (data['success'] == null || data['success'] == true))) {
+          (data is Map &&
+              (data['success'] == null || data['success'] == true))) {
         return {
           'success': true,
           'data': data,

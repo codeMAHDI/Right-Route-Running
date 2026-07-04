@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:right_routes/utils/responsive_ext.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:right_routes/utils/colors.dart';
 
@@ -15,13 +15,12 @@ void showCustomInfoDialog({
     builder: (context) {
       return Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: EdgeInsets.only(left: 20.w, right: 20.w),
+        insetPadding: EdgeInsets.only(left: context.w(20), right: context.w(20)),
         child: Container(
-          padding:
-              EdgeInsets.only(left: 15.w, right: 15.w, top: 20.w, bottom: 20.w),
+          padding: EdgeInsets.only(left: context.w(15), right: context.w(15), top: context.w(12), bottom: context.w(12)),
           decoration: BoxDecoration(
             color: AppColors.medGray,
-            borderRadius: BorderRadius.circular(12.r),
+            borderRadius: BorderRadius.circular(context.r(12)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -40,16 +39,16 @@ void showCustomInfoDialog({
                     onTap: () => Navigator.pop(context),
                     child: SvgPicture.asset(
                       "assets/icons/Close-X-Circle.svg",
-                      height: 24.h,
-                      width: 24.w,
+                      height: context.h(24),
+                      width: context.w(24),
                     ),
                   ),
                 ],
               ),
               if (icon != null)
-                SizedBox(height: 16.h)
+                SizedBox(height: context.h(16))
               else
-                SizedBox(height: 8.h),
+                SizedBox(height: context.h(8)),
 
               /// -------- DYNAMIC TEXT CONTENT --------
               Flexible(
@@ -59,12 +58,12 @@ void showCustomInfoDialog({
                     children: customWidgets ??
                         (texts ?? []).map((text) {
                           return Padding(
-                            padding: EdgeInsets.only(bottom: 12.h),
+                            padding: EdgeInsets.only(bottom: context.h(12)),
                             child: Text(
                               text,
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 15.sp,
+                                fontSize: context.sp(17),
                                 fontFamily: 'Lato',
                                 height: 1.55,
                               ),

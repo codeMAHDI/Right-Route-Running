@@ -14,6 +14,26 @@ import 'package:right_routes/views/home/create_new_routes/home_controller.dart';
 import 'package:right_routes/utils/map_icon_util.dart';
 import 'package:dio/dio.dart' as dio;
 
+import 'package:dio/dio.dart' as dio;
+
+class PermitState {
+  final String permitId;
+  final RxList<TextEditingController> waypointControllers = <TextEditingController>[].obs;
+  final RxList<String> waypoints = <String>[].obs;
+  final RxList<int?> waypointIds = <int?>[].obs;
+  final List<LatLng> positions = [];
+  final List<bool> selectedStates = [];
+  final RxBool isExpanded = false.obs;
+
+  PermitState({required this.permitId});
+
+  void dispose() {
+    for (var ctrl in waypointControllers) {
+      ctrl.dispose();
+    }
+  }
+}
+
 /// Controller for the Confirm & Edit Your Route screen.
 class ConfirmRouteController extends GetxController {
   // ─────────────────────────────────────────────────────────────
@@ -33,33 +53,27 @@ class ConfirmRouteController extends GetxController {
   final RxBool isMapReady = false.obs;
   final RxBool isRouteLoading = false.obs;
   final RxBool isAddingPinMode = false.obs;
-  final RxBool isWaypointsExpanded = false.obs;
-  final RxMap<int, bool> expandedPermits = <int, bool>{}.obs;
 
-  final RxList<TextEditingController> waypointControllers =
-      <TextEditingController>[].obs;
-  final RxList<String> waypoints = <String>[].obs;
+  final RxList<PermitState> editablePermits = <PermitState>[].obs;
+
+  // Global map state
+  final RxInt selectedPermitIndex = (-1).obs;
   final RxInt selectedWaypointIndex = (-1).obs;
   final RxBool isDragging = false.obs;
 
   // ─────────────────────────────────────────────────────────────
   // PUBLIC NON-REACTIVE  (set once, read by view)
-  // ─────────────────────────────────────────────────────────────
   final TextEditingController routeNameController = TextEditingController();
-
   LatLng currentLocation = const LatLng(43.5460, -96.7313);
 
   String? currentRouteId;
   String? currentPermitId;
-  final RxList<int?> waypointIds = <int?>[].obs;
   final RxList<Map<String, dynamic>> allPermits = <Map<String, dynamic>>[].obs;
 
-  void toggleWaypoints() {
-    isWaypointsExpanded.value = !isWaypointsExpanded.value;
-  }
-
-  void toggleStaticPermit(int index) {
-    expandedPermits[index] = !(expandedPermits[index] ?? false);
+  void togglePermitExpanded(int index) {
+    if (index >= 0 && index < editablePermits.length) {
+      editablePermits[index].isExpanded.value = !editablePermits[index].isExpanded.value;
+    }
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -68,15 +82,12 @@ class ConfirmRouteController extends GetxController {
   MapLibreMapController? mapController;
 
   final List<Symbol> _waypointSymbols = [];
-  final List<LatLng> _waypointPositions = [];
-  final List<bool> _waypointSelectedStates = [];
-  Line? _routeLine;
-
+  final List<Line> _routeLines = [];
+  
   LatLng _mapCenter = const LatLng(43.5460, -96.7313);
   double _mapZoom = 11.0;
   bool _iconsLoaded = false;
   int? _draggingPinIndex;
-
   int _routeGeneration = 0;
 
   // ─────────────────────────────────────────────────────────────
@@ -95,7 +106,9 @@ class ConfirmRouteController extends GetxController {
     _waypointDebouncer?.cancel();
     _routeNameDebouncer?.cancel();
     routeNameController.dispose();
-    _clearWaypointControllers();
+    for (var p in editablePermits) {
+      p.dispose();
+    }
     mapController = null;
     super.onClose();
   }
@@ -120,10 +133,9 @@ class ConfirmRouteController extends GetxController {
       final coordsList =
           rawCoords.map((e) => Map<String, dynamic>.from(e as Map)).toList();
 
-      waypoints.clear();
       _clearWaypointControllers();
-      _waypointPositions.clear();
-      _waypointSelectedStates.clear();
+      final permitState = PermitState(permitId: 'new');
+      editablePermits.add(permitState);
 
       LatLng? coordFor(String label) {
         for (final c in coordsList) {
@@ -137,23 +149,11 @@ class ConfirmRouteController extends GetxController {
         return null;
       }
 
-      void appendWaypoint(String label, LatLng? coord) {
-        waypoints.add(label);
-        waypointControllers.add(TextEditingController(text: label));
-        _waypointSelectedStates.add(false);
-        _waypointPositions.add(coord ??
-            LatLng(
-              currentLocation.latitude + _waypointPositions.length * 0.01,
-              currentLocation.longitude + _waypointPositions.length * 0.01,
-            ));
-      }
-
       final routeId = args['routeId']?.toString();
       final permitId = args['permitId']?.toString();
 
       if (routeId != null && permitId != null) {
-        // Fetch data from API if we have the IDs
-        fetchPermitDetails(routeId, permitId);
+         fetchRouteDetails(routeId); // Just fetch the route since it fetches all permits
       } else if (routeId != null) {
         fetchRouteDetails(routeId);
       } else {
@@ -161,24 +161,25 @@ class ConfirmRouteController extends GetxController {
         final startLabel = (startLocation?.isNotEmpty == true)
             ? startLocation!
             : 'Your current location';
-        appendWaypoint(startLabel, coordFor(startLabel));
+        _appendWaypoint(permitState, startLabel, coordFor(startLabel));
 
         for (final seg in routeSegments) {
-          if (seg.isNotEmpty) appendWaypoint(seg, coordFor(seg));
+          if (seg.isNotEmpty) _appendWaypoint(permitState, seg, coordFor(seg));
         }
 
         if (endLocation?.isNotEmpty == true) {
-          appendWaypoint(endLocation!, coordFor(endLocation));
+          _appendWaypoint(permitState, endLocation!, coordFor(endLocation));
         }
 
         if (permitType?.isNotEmpty == true) {
           routeNameController.text = permitType!;
         }
 
-        if (_waypointPositions.isNotEmpty) {
-          currentLocation = _waypointPositions.first;
-          _mapCenter = _waypointPositions.first;
+        if (permitState.positions.isNotEmpty) {
+          currentLocation = permitState.positions.first;
+          _mapCenter = permitState.positions.first;
         }
+        permitState.isExpanded.value = true;
       }
     } catch (e) {
       debugPrint('ConfirmRouteController init error: $e');
@@ -186,15 +187,34 @@ class ConfirmRouteController extends GetxController {
     }
   }
 
-  void _appendWaypoint(String label, LatLng? coord, [int? id]) {
-    waypoints.add(label);
-    waypointControllers.add(TextEditingController(text: label));
-    _waypointSelectedStates.add(false);
-    waypointIds.add(id);
-    _waypointPositions.add(coord ??
+  void _setDefaultWaypoints() {
+    _clearWaypointControllers();
+    final permitState = PermitState(permitId: 'new');
+    permitState.isExpanded.value = true;
+    editablePermits.add(permitState);
+
+    _appendWaypoint(permitState, 'Current Location', currentLocation);
+    _appendWaypoint(permitState, 'Destination',
+        LatLng(currentLocation.latitude + 0.01, currentLocation.longitude + 0.01));
+    _mapCenter = currentLocation;
+  }
+
+  void _clearWaypointControllers() {
+    for (var p in editablePermits) {
+      p.dispose();
+    }
+    editablePermits.clear();
+  }
+
+  void _appendWaypoint(PermitState permit, String label, LatLng? coord, [int? id]) {
+    permit.waypoints.add(label);
+    permit.waypointControllers.add(TextEditingController(text: label));
+    permit.selectedStates.add(false);
+    permit.waypointIds.add(id);
+    permit.positions.add(coord ??
         LatLng(
-          currentLocation.latitude + _waypointPositions.length * 0.01,
-          currentLocation.longitude + _waypointPositions.length * 0.01,
+          currentLocation.latitude + permit.positions.length * 0.01,
+          currentLocation.longitude + permit.positions.length * 0.01,
         ));
   }
 
@@ -229,54 +249,61 @@ class ConfirmRouteController extends GetxController {
         } catch (_) {}
 
         if (permits.isNotEmpty) {
-          // Load the LAST permit's waypoints into the map for editing
-          final permit = permits.last;
+          for (var p in editablePermits) {
+            p.dispose();
+          }
+          editablePermits.clear();
 
-          waypoints.clear();
-          _clearWaypointControllers();
-          _waypointPositions.clear();
-          _waypointSelectedStates.clear();
-          waypointIds.clear();
+          for (int i = 0; i < permits.length; i++) {
+            final permitData = permits[i];
+            final permitId = permitData['id']?.toString() ?? '';
+            final state = PermitState(permitId: permitId);
+            
+            // Start location
+            final startLocationName = permitData['start_location'] ?? '';
+            if (startLocationName.isNotEmpty) {
+              _appendWaypoint(
+                state,
+                startLocationName,
+                LatLng((permitData['start_latitude'] as num?)?.toDouble() ?? 0.0,
+                    (permitData['start_longitude'] as num?)?.toDouble() ?? 0.0),
+                null,
+              );
+            }
 
-          // Start location
-          final startLocationName = permit['start_location'] ?? '';
-          if (startLocationName.isNotEmpty) {
-            _appendWaypoint(
-              startLocationName,
-              LatLng((permit['start_latitude'] as num?)?.toDouble() ?? 0.0,
-                  (permit['start_longitude'] as num?)?.toDouble() ?? 0.0),
-              null,
-            );
+            // Intermediate waypoints
+            final wpList = permitData['waypoints'] as List? ?? [];
+            for (final wp in wpList) {
+              _appendWaypoint(
+                state,
+                wp['name'] ?? '',
+                LatLng((wp['latitude'] as num?)?.toDouble() ?? 0.0,
+                    (wp['longitude'] as num?)?.toDouble() ?? 0.0),
+                wp['id'],
+              );
+            }
+
+            // End location
+            final endLocationName = permitData['end_location'] ?? '';
+            if (endLocationName.isNotEmpty) {
+              _appendWaypoint(
+                state,
+                endLocationName,
+                LatLng((permitData['end_latitude'] as num?)?.toDouble() ?? 0.0,
+                    (permitData['end_longitude'] as num?)?.toDouble() ?? 0.0),
+                null,
+              );
+            }
+            
+            // Expand all permits by default so they remain editable
+            state.isExpanded.value = true;
+            editablePermits.add(state);
           }
 
-          // Intermediate waypoints
-          final wpList = permit['waypoints'] as List? ?? [];
-          for (final wp in wpList) {
-            _appendWaypoint(
-              wp['name'] ?? '',
-              LatLng((wp['latitude'] as num?)?.toDouble() ?? 0.0,
-                  (wp['longitude'] as num?)?.toDouble() ?? 0.0),
-              wp['id'],
-            );
+          if (editablePermits.isNotEmpty && editablePermits.first.positions.isNotEmpty) {
+            currentLocation = editablePermits.first.positions.first;
+            _mapCenter = editablePermits.first.positions.first;
           }
-
-          // End location
-          final endLocationName = permit['end_location'] ?? '';
-          if (endLocationName.isNotEmpty) {
-            _appendWaypoint(
-              endLocationName,
-              LatLng((permit['end_latitude'] as num?)?.toDouble() ?? 0.0,
-                  (permit['end_longitude'] as num?)?.toDouble() ?? 0.0),
-              null,
-            );
-          }
-
-          if (_waypointPositions.isNotEmpty) {
-            currentLocation = _waypointPositions.first;
-            _mapCenter = _waypointPositions.first;
-          }
-
-          waypoints.refresh();
 
           if (isMapReady.value && mapController != null) {
             await _refreshMap();
@@ -290,127 +317,19 @@ class ConfirmRouteController extends GetxController {
     }
   }
 
-  /// Fetches all permits for the route, finds the one matching [permitId],
-  /// then populates waypoints into the map.
-  ///
-  /// Endpoint: GET /navigation/route/{routeId}/permit/
-  /// Response: { success, data: { route_name, permit: [ { id, start_location_name,
-  ///            start_latitude, start_longitude, end_location_name, end_latitude,
-  ///            end_longitude, waypoints: [...] } ] } }
-  Future<void> fetchPermitDetails(String routeId, String permitId) async {
-    try {
-      currentRouteId = routeId;
-      currentPermitId = permitId;
-      isRouteLoading.value = true;
-
-      debugPrint(
-          '🌐 [FetchPermit] Fetching permits → routeId=$routeId, permitId=$permitId');
-
-      // Use the dedicated service which calls GET /navigation/route/{routeId}/permit/
-      final permitItem =
-          await RoutePermitService.fetchSinglePermit(routeId, permitId);
-
-      if (permitItem == null) {
-        debugPrint(
-            '❌ [FetchPermit] Permit #$permitId not found in response list.');
-        Get.snackbar(
-          'Error',
-          'Permit #$permitId not found on server.',
-          backgroundColor: Colors.redAccent,
-          colorText: Colors.white,
-        );
-        return;
-      }
-
-      debugPrint(
-          '✅ [FetchPermit] Found permit: ${permitItem.displayTitle} — ${permitItem.waypoints.length} waypoints');
-
-      // ── Update route name in the text field ─────────────────────────────
-      routeNameController.text = permitItem.displayTitle;
-
-      // ── Rebuild waypoints list ──────────────────────────────────────────
-      waypoints.clear();
-      _clearWaypointControllers();
-      _waypointPositions.clear();
-      _waypointSelectedStates.clear();
-      waypointIds.clear();
-
-      // Start location
-      if (permitItem.startLocationName.isNotEmpty) {
-        debugPrint(
-            '📍 [FetchPermit] Adding START: ${permitItem.startLocationName}');
-        _appendWaypoint(
-          permitItem.startLocationName,
-          LatLng(permitItem.startLatitude, permitItem.startLongitude),
-          null, // start has no separate waypoint ID
-        );
-      }
-
-      // Intermediate waypoints (sorted by order)
-      final sortedWaypoints = List.of(permitItem.waypoints)
-        ..sort((a, b) => a.order.compareTo(b.order));
-
-      debugPrint(
-          '📍 [FetchPermit] Total intermediate waypoints: ${sortedWaypoints.length}');
-
-      for (final wp in sortedWaypoints) {
-        debugPrint('  → Waypoint #${wp.order}: ${wp.name} (ID: ${wp.id})');
-        _appendWaypoint(
-          wp.name,
-          LatLng(wp.latitude, wp.longitude),
-          wp.id,
-        );
-      }
-
-      // End location
-      if (permitItem.endLocationName.isNotEmpty) {
-        debugPrint(
-            '📍 [FetchPermit] Adding END: ${permitItem.endLocationName}');
-        _appendWaypoint(
-          permitItem.endLocationName,
-          LatLng(permitItem.endLatitude, permitItem.endLongitude),
-          null, // end has no separate waypoint ID
-        );
-      }
-
-      debugPrint('✅ [FetchPermit] Total waypoints loaded: ${waypoints.length}');
-      debugPrint('   Waypoints: ${waypoints.join(" → ")}');
-
-      // Set initial camera to first waypoint
-      if (_waypointPositions.isNotEmpty) {
-        currentLocation = _waypointPositions.first;
-        _mapCenter = _waypointPositions.first;
-      }
-
-      waypoints.refresh();
-
-      // If the map is already rendered, refresh markers + polyline
-      if (isMapReady.value && mapController != null) {
-        await _refreshMap();
-      }
-    } catch (e) {
-      debugPrint('❌ [FetchPermit] Error: $e');
-      Get.snackbar(
-        'Error',
-        'Failed to load permit data. Please try again.',
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
-    } finally {
-      isRouteLoading.value = false;
-    }
-  }
-
   // ─────────────────────────────────────────────────────────────
   // MAP EVENTS
-  // ─────────────────────────────────────────────────────────────
+  final Map<Symbol, Map<String, int>> _symbolToWaypointMapping = {};
+  
   void onMapCreated(MapLibreMapController controller) {
     mapController = controller;
     isMapReady.value = true;
 
     controller.onSymbolTapped.add((symbol) {
-      final idx = _waypointSymbols.indexOf(symbol);
-      if (idx != -1) _handlePinTap(idx);
+      final mapping = _symbolToWaypointMapping[symbol];
+      if (mapping != null) {
+        _handlePinTap(mapping['permitIndex']!, mapping['waypointIndex']!);
+      }
     });
 
     controller.onFeatureDrag.add((
@@ -423,36 +342,40 @@ class ConfirmRouteController extends GetxController {
       DragEventType eventType,
     ) async {
       if (annotation is! Symbol) return;
-      final idx = _waypointSymbols.indexOf(annotation);
-      if (idx == -1) return;
+      final mapping = _symbolToWaypointMapping[annotation];
+      if (mapping == null) return;
+      
+      final permitIndex = mapping['permitIndex']!;
+      final wpIndex = mapping['waypointIndex']!;
+      final permit = editablePermits[permitIndex];
 
       if (eventType == DragEventType.start) {
         isDragging.value = true;
-        _draggingPinIndex = idx;
       }
 
-      if (idx < _waypointPositions.length) _waypointPositions[idx] = current;
+      if (wpIndex < permit.positions.length) {
+        permit.positions[wpIndex] = current;
+      }
 
       if (eventType == DragEventType.end) {
         isDragging.value = false;
-        _draggingPinIndex = null;
 
         final address =
             await _reverseGeocode(current.latitude, current.longitude);
-        if (idx < waypoints.length) {
-          waypoints[idx] = address;
-          waypoints.refresh(); // Fix: Ensure list reactivity
+        if (wpIndex < permit.waypoints.length) {
+          permit.waypoints[wpIndex] = address;
+          permit.waypoints.refresh();
         }
-        if (idx < waypointControllers.length) {
-          waypointControllers[idx].text = address;
+        if (wpIndex < permit.waypointControllers.length) {
+          permit.waypointControllers[wpIndex].text = address;
         }
 
         // Auto-update to server
-        if (currentRouteId != null && currentPermitId != null) {
-          final wId = waypointIds[idx];
+        if (currentRouteId != null && permit.permitId != 'new') {
+          final wId = permit.waypointIds[wpIndex];
           if (wId != null) {
             final url = Uri.parse(
-                '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/$currentPermitId/waypoint/$wId/');
+                '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/${permit.permitId}/waypoint/$wId/');
             final formData = dio.FormData.fromMap({
               'latitude': current.latitude.toString(),
               'longitude': current.longitude.toString(),
@@ -492,17 +415,17 @@ class ConfirmRouteController extends GetxController {
       return;
     }
 
-    final idx = _pinNear(point);
-    if (idx != null) {
-      _handlePinTap(idx);
+    final mapping = _pinNear(point);
+    if (mapping != null) {
+      _handlePinTap(mapping['permitIndex']!, mapping['waypointIndex']!);
     } else {
       _deselectAll();
     }
   }
 
   Future<void> onMapLongClick(LatLng point) async {
-    final idx = _pinNear(point);
-    if (idx != null) _handlePinTap(idx);
+    final mapping = _pinNear(point);
+    if (mapping != null) _handlePinTap(mapping['permitIndex']!, mapping['waypointIndex']!);
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -534,50 +457,49 @@ class ConfirmRouteController extends GetxController {
         await mapController!.removeSymbols(_waypointSymbols);
         _waypointSymbols.clear();
       }
+      _symbolToWaypointMapping.clear();
 
-      debugPrint(
-          '🗺️ [AddMarkers] Adding ${_waypointPositions.length} pins to map...');
+      for (int pIdx = 0; pIdx < editablePermits.length; pIdx++) {
+        final permit = editablePermits[pIdx];
+        if (!permit.isExpanded.value) continue;
 
-      for (int i = 0; i < _waypointPositions.length; i++) {
-        final isSelected =
-            i < _waypointSelectedStates.length && _waypointSelectedStates[i];
-        final isStart = i == 0;
-        final isEnd =
-            i == _waypointPositions.length - 1 && _waypointPositions.length > 1;
+        for (int i = 0; i < permit.positions.length; i++) {
+          final isSelected =
+              i < permit.selectedStates.length && permit.selectedStates[i];
+          final isStart = i == 0;
+          final isEnd =
+              i == permit.positions.length - 1 && permit.positions.length > 1;
 
-        if (isStart || isEnd) {
-          final sym = await mapController!.addSymbol(SymbolOptions(
-            geometry: _waypointPositions[i],
-            iconImage: isStart ? 'start-icon' : 'end-icon',
-            iconSize: isSelected ? 1.2 : 1.0,
-            iconAnchor: 'center',
-            zIndex: 100,
-            draggable: true,
-          ));
+          Symbol sym;
+          if (isStart || isEnd) {
+            sym = await mapController!.addSymbol(SymbolOptions(
+              geometry: permit.positions[i],
+              iconImage: isStart ? 'start-icon' : 'end-icon',
+              iconSize: isSelected ? 1.2 : 1.0,
+              iconAnchor: 'center',
+              zIndex: 100,
+              draggable: true,
+            ));
+          } else {
+            sym = await mapController!.addSymbol(SymbolOptions(
+              geometry: permit.positions[i],
+              iconImage: 'pin-orange',
+              iconSize: isSelected ? 0.55 : 0.45,
+              textField: '$i',
+              textSize: 12.0,
+              textOffset: const Offset(0, 0.6),
+              textColor: '#FFFFFF',
+              textHaloColor: '#000000',
+              textHaloWidth: 1.8,
+              textHaloBlur: 0.8,
+              textAnchor: 'center',
+              draggable: true,
+            ));
+          }
           _waypointSymbols.add(sym);
-        } else {
-          final sym = await mapController!.addSymbol(SymbolOptions(
-            geometry: _waypointPositions[i],
-            iconImage: 'pin-orange',
-            iconSize: isSelected ? 0.55 : 0.45,
-            textField: '$i',
-            textSize: 12.0,
-            textOffset: const Offset(0, 0.6),
-            textColor: '#FFFFFF',
-            textHaloColor: '#000000',
-            textHaloWidth: 1.8,
-            textHaloBlur: 0.8,
-            textAnchor: 'center',
-            draggable: true,
-          ));
-          _waypointSymbols.add(sym);
+          _symbolToWaypointMapping[sym] = {'permitIndex': pIdx, 'waypointIndex': i};
         }
-        debugPrint(
-            '  ✓ Pin #${i + 1} added at ${_waypointPositions[i].latitude}, ${_waypointPositions[i].longitude}');
       }
-
-      debugPrint(
-          '✅ [AddMarkers] All ${_waypointSymbols.length} pins added successfully');
     } catch (e) {
       debugPrint('❌ [AddMarkers] Error: $e');
     }
@@ -585,43 +507,39 @@ class ConfirmRouteController extends GetxController {
 
   // FIXED: No more stuck "Calculating route"
   Future<void> _drawRealRoadPolyline() async {
-    if (mapController == null || _waypointPositions.length < 2) {
-      if (_routeLine != null) {
-        try {
-          await mapController!.removeLine(_routeLine!);
-        } catch (_) {}
-        _routeLine = null;
-      }
-      isRouteLoading.value = false; // Turn off loading
-      return;
+    if (mapController == null) return;
+    
+    // Clear all previous lines
+    for (final line in _routeLines) {
+      try {
+        await mapController!.removeLine(line);
+      } catch (_) {}
     }
+    _routeLines.clear();
 
     final generation = ++_routeGeneration;
-    isRouteLoading.value = true; // Turn ON loading
+    isRouteLoading.value = true;
 
     try {
-      if (_routeLine != null) {
-        try {
-          await mapController!.removeLine(_routeLine!);
-        } catch (_) {}
-        _routeLine = null;
+      if (generation != _routeGeneration) return;
+
+      for (final permit in editablePermits) {
+        if (!permit.isExpanded.value || permit.positions.length < 2) continue;
+        
+        final routeGeometry = await _fetchOsrmRoute(List.from(permit.positions));
+
+        if (generation != _routeGeneration) return;
+        if (mapController == null) return;
+
+        final line = await mapController!.addLine(LineOptions(
+          geometry: routeGeometry,
+          lineColor: '#FF6B35',
+          lineWidth: 5.0,
+          lineOpacity: 0.9,
+          lineJoin: 'round',
+        ));
+        _routeLines.add(line);
       }
-
-      if (generation != _routeGeneration) return;
-
-      final routeGeometry =
-          await _fetchOsrmRoute(List.from(_waypointPositions));
-
-      if (generation != _routeGeneration) return;
-      if (mapController == null) return;
-
-      _routeLine = await mapController!.addLine(LineOptions(
-        geometry: routeGeometry,
-        lineColor: '#FF6B35',
-        lineWidth: 5.0,
-        lineOpacity: 0.9,
-        lineJoin: 'round',
-      ));
     } catch (e) {
       debugPrint('DrawRealRoadPolyline error: $e');
     } finally {
@@ -670,34 +588,42 @@ class ConfirmRouteController extends GetxController {
   }
 
   void _calculateDistance() {
-    if (_waypointPositions.length < 2) {
-      distance.value = '0.0 miles';
-      return;
-    }
     double totalMeters = 0.0;
-    for (int i = 0; i < _waypointPositions.length - 1; i++) {
-      totalMeters += Geolocator.distanceBetween(
-        _waypointPositions[i].latitude,
-        _waypointPositions[i].longitude,
-        _waypointPositions[i + 1].latitude,
-        _waypointPositions[i + 1].longitude,
-      );
+    for (final permit in editablePermits) {
+      if (!permit.isExpanded.value) continue;
+      for (int i = 0; i < permit.positions.length - 1; i++) {
+        totalMeters += Geolocator.distanceBetween(
+          permit.positions[i].latitude,
+          permit.positions[i].longitude,
+          permit.positions[i + 1].latitude,
+          permit.positions[i + 1].longitude,
+        );
+      }
     }
     distance.value = '${(totalMeters / 1609.34).toStringAsFixed(1)} miles';
   }
 
   void _fitMapToWaypoints() {
-    if (mapController == null || _waypointPositions.isEmpty) return;
+    if (mapController == null) return;
+
+    List<LatLng> allPositions = [];
+    for (final permit in editablePermits) {
+      if (permit.isExpanded.value) {
+        allPositions.addAll(permit.positions);
+      }
+    }
+
+    if (allPositions.isEmpty) return;
 
     try {
-      if (_waypointPositions.length == 1) {
+      if (allPositions.length == 1) {
         mapController!.animateCamera(
-            CameraUpdate.newLatLngZoom(_waypointPositions[0], 13.0));
+            CameraUpdate.newLatLngZoom(allPositions[0], 13.0));
         return;
       }
 
-      final lats = _waypointPositions.map((p) => p.latitude);
-      final lngs = _waypointPositions.map((p) => p.longitude);
+      final lats = allPositions.map((p) => p.latitude);
+      final lngs = allPositions.map((p) => p.longitude);
       final minLat = lats.reduce((a, b) => a < b ? a : b);
       final maxLat = lats.reduce((a, b) => a > b ? a : b);
       final minLng = lngs.reduce((a, b) => a < b ? a : b);
@@ -721,38 +647,57 @@ class ConfirmRouteController extends GetxController {
     }
   }
 
-  void _handlePinTap(int index) {
-    final wasSelected = index < _waypointSelectedStates.length &&
-        _waypointSelectedStates[index];
+  void _handlePinTap(int permitIndex, int wpIndex) {
+    if (permitIndex < 0 || permitIndex >= editablePermits.length) return;
+    final permit = editablePermits[permitIndex];
+
+    final wasSelected = wpIndex < permit.selectedStates.length &&
+        permit.selectedStates[wpIndex];
     _deselectAll();
+    
     if (!wasSelected) {
-      if (index < _waypointSelectedStates.length) {
-        _waypointSelectedStates[index] = true;
+      if (wpIndex < permit.selectedStates.length) {
+        permit.selectedStates[wpIndex] = true;
       }
-      selectedWaypointIndex.value = index;
+      selectedPermitIndex.value = permitIndex;
+      selectedWaypointIndex.value = wpIndex;
     }
     _addAllMarkers();
   }
 
   void _deselectAll() {
-    for (int i = 0; i < _waypointSelectedStates.length; i++) {
-      _waypointSelectedStates[i] = false;
+    for (final permit in editablePermits) {
+      for (int i = 0; i < permit.selectedStates.length; i++) {
+        permit.selectedStates[i] = false;
+      }
     }
+    selectedPermitIndex.value = -1;
     selectedWaypointIndex.value = -1;
   }
 
-  int? _pinNear(LatLng tap) {
-    int? bestIdx;
+  Map<String, int>? _pinNear(LatLng tap) {
+    int? bestPermitIdx;
+    int? bestWpIdx;
     double bestDist = double.infinity;
-    for (int i = 0; i < _waypointPositions.length; i++) {
-      final d = (tap.latitude - _waypointPositions[i].latitude).abs() +
-          (tap.longitude - _waypointPositions[i].longitude).abs();
-      if (d < _pinTapThreshold && d < bestDist) {
-        bestDist = d;
-        bestIdx = i;
+
+    for (int pIdx = 0; pIdx < editablePermits.length; pIdx++) {
+      final permit = editablePermits[pIdx];
+      if (!permit.isExpanded.value) continue;
+
+      for (int i = 0; i < permit.positions.length; i++) {
+        final d = (tap.latitude - permit.positions[i].latitude).abs() +
+            (tap.longitude - permit.positions[i].longitude).abs();
+        if (d < _pinTapThreshold && d < bestDist) {
+          bestDist = d;
+          bestPermitIdx = pIdx;
+          bestWpIdx = i;
+        }
       }
     }
-    return bestIdx;
+    if (bestPermitIdx != null && bestWpIdx != null) {
+      return {'permitIndex': bestPermitIdx, 'waypointIndex': bestWpIdx};
+    }
+    return null;
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -789,9 +734,14 @@ class ConfirmRouteController extends GetxController {
       final address = await _reverseGeocode(point.latitude, point.longitude);
       int? newId;
 
-      if (currentRouteId != null && currentPermitId != null) {
+      int pIdx = selectedPermitIndex.value != -1 ? selectedPermitIndex.value : editablePermits.length - 1;
+      if (pIdx < 0 || pIdx >= editablePermits.length) return;
+      
+      final permit = editablePermits[pIdx];
+
+      if (currentRouteId != null && permit.permitId != 'new') {
         final url = Uri.parse(
-            '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/$currentPermitId/waypoint/');
+            '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/${permit.permitId}/waypoint/');
 
         final formData = dio.FormData.fromMap({
           'latitude': point.latitude.toString(),
@@ -804,7 +754,7 @@ class ConfirmRouteController extends GetxController {
         if (response.statusCode == 201 || response.statusCode == 200) {
           Get.snackbar('Success', 'Waypoint added to server',
               backgroundColor: Colors.green, colorText: Colors.white);
-          await fetchPermitDetails(currentRouteId!, currentPermitId!);
+          fetchRouteDetails(currentRouteId!); // Refresh everything
           return;
         } else {
           Get.snackbar('Error', 'Failed to add waypoint to server',
@@ -812,16 +762,16 @@ class ConfirmRouteController extends GetxController {
         }
       }
 
-      if (waypoints.length >= 2) {
-        int insertIndex = waypoints.length - 1;
-        waypoints.insert(insertIndex, address);
-        waypointControllers.insert(
+      if (permit.waypoints.length >= 2) {
+        int insertIndex = permit.waypoints.length - 1;
+        permit.waypoints.insert(insertIndex, address);
+        permit.waypointControllers.insert(
             insertIndex, TextEditingController(text: address));
-        _waypointSelectedStates.insert(insertIndex, false);
-        waypointIds.insert(insertIndex, newId);
-        _waypointPositions.insert(insertIndex, point);
+        permit.selectedStates.insert(insertIndex, false);
+        permit.waypointIds.insert(insertIndex, newId);
+        permit.positions.insert(insertIndex, point);
       } else {
-        _appendWaypoint(address, point, newId);
+        _appendWaypoint(permit, address, point, newId);
       }
       await _refreshMap();
     } catch (e) {
@@ -835,19 +785,22 @@ class ConfirmRouteController extends GetxController {
   }
 
   // FIXED: Delete pin with API call
-  Future<void> deleteWaypointAt(int idx) async {
-    if (idx < 0 || idx >= waypoints.length) return;
-    if (waypoints.length <= 2) {
+  Future<void> deleteWaypointAt(int pIdx, int wpIdx) async {
+    if (pIdx < 0 || pIdx >= editablePermits.length) return;
+    final permit = editablePermits[pIdx];
+
+    if (wpIdx < 0 || wpIdx >= permit.waypoints.length) return;
+    if (permit.waypoints.length <= 2) {
       Get.snackbar('Cannot remove', 'A route needs at least 2 waypoints',
           backgroundColor: Colors.orange, colorText: Colors.white);
       return;
     }
 
     // Call DELETE API if we have an ID
-    final wId = waypointIds[idx];
-    if (wId != null && currentRouteId != null && currentPermitId != null) {
+    final wId = permit.waypointIds[wpIdx];
+    if (wId != null && currentRouteId != null && permit.permitId != 'new') {
       final url = Uri.parse(
-          '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/$currentPermitId/waypoint/$wId/');
+          '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/${permit.permitId}/waypoint/$wId/');
 
       final response = await ApiClient.delete(url, headers: {
         'Content-Type': 'application/json',
@@ -861,97 +814,114 @@ class ConfirmRouteController extends GetxController {
     }
 
     // Safely remove locally
-    waypoints.removeAt(idx);
-    final controllerToDispose = waypointControllers[idx];
-    waypointControllers.removeAt(idx);
+    permit.waypoints.removeAt(wpIdx);
+    final controllerToDispose = permit.waypointControllers[wpIdx];
+    permit.waypointControllers.removeAt(wpIdx);
     controllerToDispose.dispose();
 
-    _waypointPositions.removeAt(idx);
-    _waypointSelectedStates.removeAt(idx);
-    waypointIds.removeAt(idx);
+    permit.positions.removeAt(wpIdx);
+    permit.selectedStates.removeAt(wpIdx);
+    permit.waypointIds.removeAt(wpIdx);
 
-    if (selectedWaypointIndex.value == idx) {
-      selectedWaypointIndex.value = -1;
-    } else if (selectedWaypointIndex.value > idx) {
-      selectedWaypointIndex.value -= 1;
+    if (selectedPermitIndex.value == pIdx) {
+      if (selectedWaypointIndex.value == wpIdx) {
+        selectedWaypointIndex.value = -1;
+      } else if (selectedWaypointIndex.value > wpIdx) {
+        selectedWaypointIndex.value -= 1;
+      }
     }
     await _refreshMap();
   }
 
   Future<void> deleteSelectedMapPin() async {
-    final idx = selectedWaypointIndex.value;
-    if (idx == -1) {
+    final pIdx = selectedPermitIndex.value;
+    final wpIdx = selectedWaypointIndex.value;
+    if (pIdx == -1 || wpIdx == -1) {
       Get.snackbar('No pin selected', 'Tap a pin on the map to select it',
           backgroundColor: Colors.orange, colorText: Colors.white);
       return;
     }
-    await deleteWaypointAt(idx);
+    await deleteWaypointAt(pIdx, wpIdx);
   }
 
   void deleteSelectedWaypoint() => deleteSelectedMapPin();
 
   Future<void> updateRoute() async {
     // API UPDATE for selected waypoint
-    final idx = selectedWaypointIndex.value;
-    if (idx != -1 && currentRouteId != null && currentPermitId != null) {
-      final wId = waypointIds[idx];
-      if (wId != null) {
-        final url = Uri.parse(
-            '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/$currentPermitId/waypoint/$wId/');
+    final pIdx = selectedPermitIndex.value;
+    final wpIdx = selectedWaypointIndex.value;
+    
+    if (pIdx != -1 && wpIdx != -1 && currentRouteId != null) {
+      final permit = editablePermits[pIdx];
+      if (permit.permitId != 'new') {
+        final wId = permit.waypointIds[wpIdx];
+        if (wId != null) {
+          final url = Uri.parse(
+              '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/${permit.permitId}/waypoint/$wId/');
 
-        final point = _waypointPositions[idx];
-        final name = waypointControllers[idx].text;
+          final point = permit.positions[wpIdx];
+          final name = permit.waypointControllers[wpIdx].text;
 
-        final formData = dio.FormData.fromMap({
-          'latitude': point.latitude.toString(),
-          'longitude': point.longitude.toString(),
-          'name': name,
-        });
+          final formData = dio.FormData.fromMap({
+            'latitude': point.latitude.toString(),
+            'longitude': point.longitude.toString(),
+            'name': name,
+          });
 
-        final response = await ApiClient.sendMultipartRequest(url,
-            data: formData, method: 'PATCH');
-        if (response.statusCode == 200 || response.statusCode == 201) {
-          Get.snackbar('Success', 'Waypoint updated on server',
-              backgroundColor: Colors.green, colorText: Colors.white);
+          final response = await ApiClient.sendMultipartRequest(url,
+              data: formData, method: 'PATCH');
+          if (response.statusCode == 200 || response.statusCode == 201) {
+            Get.snackbar('Success', 'Waypoint updated on server',
+                backgroundColor: Colors.green, colorText: Colors.white);
+          } else {
+            Get.snackbar('Error', 'Failed to update waypoint on server',
+                backgroundColor: Colors.redAccent, colorText: Colors.white);
+          }
         } else {
-          Get.snackbar('Error', 'Failed to update waypoint on server',
-              backgroundColor: Colors.redAccent, colorText: Colors.white);
+          Get.snackbar('Local Update',
+              'Waypoint updated locally (not yet saved to server)',
+              backgroundColor: Colors.orange, colorText: Colors.white);
         }
-      } else {
-        Get.snackbar('Local Update',
-            'Waypoint updated locally (not yet saved to server)',
-            backgroundColor: Colors.orange, colorText: Colors.white);
       }
     }
 
     // Refresh UI texts
-    for (int i = 0; i < waypointControllers.length; i++) {
-      if (i < waypoints.length) waypoints[i] = waypointControllers[i].text;
+    for (final permit in editablePermits) {
+      for (int i = 0; i < permit.waypointControllers.length; i++) {
+        if (i < permit.waypoints.length) permit.waypoints[i] = permit.waypointControllers[i].text;
+      }
+      permit.waypoints.refresh();
     }
-    waypoints.refresh();
     await _refreshMap();
   }
 
-  void selectWaypoint(int index) {
-    if (index < 0 || index >= waypoints.length) return;
-    final wasSelected = index < _waypointSelectedStates.length &&
-        _waypointSelectedStates[index];
+  void selectWaypoint(int pIdx, int wpIdx) {
+    if (pIdx < 0 || pIdx >= editablePermits.length) return;
+    final permit = editablePermits[pIdx];
+    if (wpIdx < 0 || wpIdx >= permit.waypoints.length) return;
+    
+    final wasSelected = wpIdx < permit.selectedStates.length &&
+        permit.selectedStates[wpIdx];
     _deselectAll();
     if (!wasSelected) {
-      if (index < _waypointSelectedStates.length) {
-        _waypointSelectedStates[index] = true;
+      if (wpIdx < permit.selectedStates.length) {
+        permit.selectedStates[wpIdx] = true;
       }
-      selectedWaypointIndex.value = index;
+      selectedPermitIndex.value = pIdx;
+      selectedWaypointIndex.value = wpIdx;
     }
     _addAllMarkers();
   }
 
   Timer? _waypointDebouncer;
 
-  void updateWaypoint(int index, String val) {
-    if (index >= 0 && index < waypoints.length) {
-      waypoints[index] = val;
-      waypoints.refresh();
+  void updateWaypoint(int pIdx, int wpIdx, String val) {
+    if (pIdx < 0 || pIdx >= editablePermits.length) return;
+    final permit = editablePermits[pIdx];
+
+    if (wpIdx >= 0 && wpIdx < permit.waypoints.length) {
+      permit.waypoints[wpIdx] = val;
+      permit.waypoints.refresh();
 
       if (_waypointDebouncer?.isActive ?? false) {
         _waypointDebouncer!.cancel();
@@ -964,14 +934,14 @@ class ConfirmRouteController extends GetxController {
             if (locations.isNotEmpty) {
               final loc = locations.first;
               final newPos = LatLng(loc.latitude, loc.longitude);
-              _waypointPositions[index] = newPos;
+              permit.positions[wpIdx] = newPos;
               await _refreshMap(); // Update the map to show the new location
               
-              if (currentRouteId != null && currentPermitId != null) {
-                final wId = waypointIds[index];
+              if (currentRouteId != null && permit.permitId != 'new') {
+                final wId = permit.waypointIds[wpIdx];
                 if (wId != null) {
                   final url = Uri.parse(
-                      '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/$currentPermitId/waypoint/$wId/');
+                      '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/${permit.permitId}/waypoint/$wId/');
                   final formData = dio.FormData.fromMap({
                     'latitude': newPos.latitude.toString(),
                     'longitude': newPos.longitude.toString(),
@@ -1030,20 +1000,23 @@ class ConfirmRouteController extends GetxController {
     }
   }
 
-  void addWaypointAt(int index) async {
-    if (index >= _waypointPositions.length) return;
-    final p1 = _waypointPositions[index];
-    final p2 = (index < _waypointPositions.length - 1)
-        ? _waypointPositions[index + 1]
+  void addWaypointAt(int pIdx, int wpIdx) async {
+    if (pIdx < 0 || pIdx >= editablePermits.length) return;
+    final permit = editablePermits[pIdx];
+
+    if (wpIdx >= permit.positions.length) return;
+    final p1 = permit.positions[wpIdx];
+    final p2 = (wpIdx < permit.positions.length - 1)
+        ? permit.positions[wpIdx + 1]
         : LatLng(p1.latitude + 0.01, p1.longitude + 0.01);
     final mid = LatLng(
       (p1.latitude + p2.latitude) / 2,
       (p1.longitude + p2.longitude) / 2,
     );
     
-    if (currentRouteId != null && currentPermitId != null) {
+    if (currentRouteId != null && permit.permitId != 'new') {
       final url = Uri.parse(
-          '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/$currentPermitId/waypoint/');
+          '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/${permit.permitId}/waypoint/');
       final formData = dio.FormData.fromMap({
         'latitude': mid.latitude.toString(),
         'longitude': mid.longitude.toString(),
@@ -1051,44 +1024,23 @@ class ConfirmRouteController extends GetxController {
       });
       final response = await ApiClient.sendMultipartRequest(url, data: formData, method: 'POST');
       if (response.statusCode == 201 || response.statusCode == 200) {
-        await fetchPermitDetails(currentRouteId!, currentPermitId!);
+        fetchRouteDetails(currentRouteId!); // Refresh all permits
         return;
       }
     }
 
-    waypoints.insert(index + 1, 'New Stop');
-    waypointControllers.insert(
-        index + 1, TextEditingController(text: 'New Stop'));
-    _waypointPositions.insert(index + 1, mid);
-    _waypointSelectedStates.insert(index + 1, false);
-    waypointIds.insert(index + 1, null);
+    permit.waypoints.insert(wpIdx + 1, 'New Stop');
+    permit.waypointControllers.insert(
+        wpIdx + 1, TextEditingController(text: 'New Stop'));
+    permit.positions.insert(wpIdx + 1, mid);
+    permit.selectedStates.insert(wpIdx + 1, false);
+    permit.waypointIds.insert(wpIdx + 1, null);
     _refreshMap();
   }
 
   // ─────────────────────────────────────────────────────────────
   // HELPERS
   // ─────────────────────────────────────────────────────────────
-  void _setDefaultWaypoints() {
-    waypoints.assignAll(['Your location', 'Stop 1', 'Stop 2']);
-    _clearWaypointControllers();
-    _waypointSelectedStates.clear();
-    _waypointPositions.clear();
-    for (int i = 0; i < waypoints.length; i++) {
-      waypointControllers.add(TextEditingController(text: waypoints[i]));
-      _waypointSelectedStates.add(false);
-      _waypointPositions.add(LatLng(
-        currentLocation.latitude + i * 0.01,
-        currentLocation.longitude + i * 0.01,
-      ));
-    }
-  }
-
-  void _clearWaypointControllers() {
-    for (final c in waypointControllers) {
-      c.dispose();
-    }
-    waypointControllers.clear();
-  }
 
   Future<String> _reverseGeocode(double lat, double lng) async {
     try {
@@ -1107,5 +1059,13 @@ class ConfirmRouteController extends GetxController {
     return '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
   }
 
-  List<LatLng> get waypointPositions => List.unmodifiable(_waypointPositions);
+  List<LatLng> get waypointPositions {
+    final List<LatLng> all = [];
+    for (final permit in editablePermits) {
+      if (permit.isExpanded.value) {
+        all.addAll(permit.positions);
+      }
+    }
+    return List.unmodifiable(all);
+  }
 }

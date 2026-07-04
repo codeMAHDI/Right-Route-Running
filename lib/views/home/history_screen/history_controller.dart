@@ -6,6 +6,7 @@ import 'package:right_routes/core/routes/all_routes.dart';
 import 'package:right_routes/utils/colors.dart';
 import 'package:right_routes/core/constants/services/api_client.dart';
 import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
+import 'package:dio/dio.dart' as dio;
 
 /// ---------------------------------------------------------------------------
 /// CONTROLLER (GetX)
@@ -15,6 +16,7 @@ class HistoryController extends GetxController {
   RxString searchQuery = "".obs;
   RxBool selectAll = false.obs;
   RxBool isLoading = false.obs;
+  bool _isDeleting = false;
 
   RxList<RouteItem> routes = <RouteItem>[].obs;
 
@@ -24,9 +26,9 @@ class HistoryController extends GetxController {
     fetchRoutes();
   }
 
-  Future<void> fetchRoutes({String query = ''}) async {
+  Future<void> fetchRoutes({String query = '', bool showLoading = true}) async {
     try {
-      isLoading.value = true;
+      if (showLoading) isLoading.value = true;
       String urlStr = '${HomeApiConstant.baseUrl}${HomeApiConstant.routePost}';
       if (query.isNotEmpty) {
         urlStr += '?search=$query';
@@ -43,7 +45,7 @@ class HistoryController extends GetxController {
       } else {
         Get.snackbar(
           'Error',
-          'Failed to load routes',
+          'Failed to load routes (Status: ${response.statusCode})',
           backgroundColor: Colors.red.shade400,
           colorText: Colors.white,
           snackPosition: SnackPosition.TOP,
@@ -51,15 +53,19 @@ class HistoryController extends GetxController {
       }
     } catch (e) {
       debugPrint('Error fetching routes: $e');
+      String errorMsg = 'An error occurred while fetching routes';
+      if (e is dio.DioException) {
+        errorMsg = 'Server Error (Status: ${e.response?.statusCode ?? "Unknown"}): ${e.message}';
+      }
       Get.snackbar(
         'Error',
-        'An error occurred while fetching routes',
+        errorMsg,
         backgroundColor: Colors.red.shade400,
         colorText: Colors.white,
         snackPosition: SnackPosition.TOP,
       );
     } finally {
-      isLoading.value = false;
+      if (showLoading) isLoading.value = false;
     }
   }
 
@@ -71,6 +77,13 @@ class HistoryController extends GetxController {
     selectAll.value = !selectAll.value;
     for (var route in routes) {
       route.isSelected.value = selectAll.value;
+    }
+  }
+
+  void cancel() {
+    selectAll.value = false;
+    for (var route in routes) {
+      route.isSelected.value = false;
     }
   }
 
@@ -111,7 +124,8 @@ class HistoryController extends GetxController {
                   const Icon(Icons.notifications, color: Colors.white, size: 20),
                   GestureDetector(
                     onTap: () async {
-                      Get.back();
+                      if (_isDeleting) return;
+                      _isDeleting = true;
                       
                       try {
                         Get.dialog(
@@ -131,7 +145,7 @@ class HistoryController extends GetxController {
                           body: {"route_ids": selectedIds},
                         );
 
-                        if (Get.isDialogOpen ?? false) Get.back();
+                        Get.close(2); // Safely closes both the loader AND confirmation dialog together
 
                         if (response.statusCode == 200 || response.statusCode == 204) {
                           final data = response.data;
@@ -143,12 +157,12 @@ class HistoryController extends GetxController {
                               colorText: Colors.white,
                               snackPosition: SnackPosition.TOP,
                             );
-                            await fetchRoutes();
-                            cancel();
+                            selectAll.value = false;
+                            await fetchRoutes(showLoading: false);
                           } else {
                             Get.snackbar(
                               'Error',
-                              data['message'] ?? 'Failed to delete routes',
+                              data['message'] ?? 'Failed to delete routes (Status: ${response.statusCode})',
                               backgroundColor: Colors.red.shade400,
                               colorText: Colors.white,
                               snackPosition: SnackPosition.TOP,
@@ -157,22 +171,28 @@ class HistoryController extends GetxController {
                         } else {
                           Get.snackbar(
                             'Error',
-                            'Failed to delete routes',
+                            'Failed to delete routes (Status: ${response.statusCode})',
                             backgroundColor: Colors.red.shade400,
                             colorText: Colors.white,
                             snackPosition: SnackPosition.TOP,
                           );
                         }
                       } catch (e) {
-                        if (Get.isDialogOpen ?? false) Get.back();
+                        Get.close(2); // Safely closes both dialogs on error
                         debugPrint('Error deleting routes: $e');
+                        String errorMsg = 'An error occurred during deletion';
+                        if (e is dio.DioException) {
+                          errorMsg = 'Server Error (Status: ${e.response?.statusCode ?? "Unknown"}): ${e.message}';
+                        }
                         Get.snackbar(
                           'Error',
-                          'An error occurred',
+                          errorMsg,
                           backgroundColor: Colors.red.shade400,
                           colorText: Colors.white,
                           snackPosition: SnackPosition.TOP,
                         );
+                      } finally {
+                        _isDeleting = false;
                       }
                     },
                     child: Container(
@@ -316,13 +336,7 @@ class HistoryController extends GetxController {
     }
   }
 
-  void cancel() {
-    for (var route in routes) {
-      route.isSelected.value = false;
-      route.highlighted = false;
-    }
-    selectAll.value = false;
-  }
+
 
   void searchRoutes() {
     final query = searchController.text.trim(); 
@@ -355,7 +369,7 @@ class HistoryController extends GetxController {
           TextButton(
             onPressed: () {
               Get.back();
-              Get.toNamed(AppRoutes.confirmYourRoutes, arguments: route);
+              Get.toNamed(AppRoutes.confirmYourRoutes, arguments: {'routeId': route.id});
             },
             child: const Text('Edit Route', style: TextStyle(color: AppColors.orange)),
           ),

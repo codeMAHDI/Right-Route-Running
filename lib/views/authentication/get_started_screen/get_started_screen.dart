@@ -87,7 +87,8 @@ class GetStartedScreen extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: context.w(15)),
                   child: Text.rich(
                     const TextSpan(
-                      text: 'EXPERIENCE THE EASE OF\nAUTOMATED VISUAL AND VOICE\nGUIDED PERMITTED ROUTE\nNAVIGATION',
+                      text:
+                          'EXPERIENCE THE EASE OF\nAUTOMATED VISUAL AND VOICE\nGUIDED PERMITTED ROUTE\nNAVIGATION',
                     ),
                     style: titleStyle,
                     textAlign: TextAlign.center,
@@ -131,7 +132,6 @@ class GetStartedScreen extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-
         // ── LEFT: Logo ──
         Container(
           width: MediaQuery.of(context).size.width * 0.32,
@@ -162,7 +162,8 @@ class GetStartedScreen extends StatelessWidget {
               children: [
                 Text.rich(
                   const TextSpan(
-                    text: 'EXPERIENCE THE EASE OF\nAUTOMATED VISUAL AND VOICE\nGUIDED PERMITTED ROUTE\nNAVIGATION',
+                    text:
+                        'EXPERIENCE THE EASE OF\nAUTOMATED VISUAL AND VOICE\nGUIDED PERMITTED ROUTE\nNAVIGATION',
                   ),
                   style: titleStyle,
                   textAlign: TextAlign.center,

@@ -7,6 +7,9 @@ import 'package:right_routes/utils/colors.dart';
 import 'package:right_routes/utils/responsive_ext.dart';
 import '../../../core/constants/services/auth_service.dart';
 import '../../../utils/assets_manager.dart';
+import 'dart:convert';
+import '../../../core/constants/services/api_client.dart';
+import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
 import 'logout_api_service.dart';
 import 'team_user_screen.dart';
 import 'single_subscriber_screen.dart';
@@ -19,15 +22,72 @@ class ManageAccountController extends GetxController {
   RxString userEmail = "".obs;
   RxString userPassword = "".obs;
 
+  RxBool isLoadingPlan = true.obs;
+  RxString planNameAndType = "Loading...".obs;
+  RxString enrolledUsersText = "".obs;
+  RxString renewalDateText = "".obs;
+  RxBool isTeamPlan = false.obs;
+
   @override
   void onInit() {
     super.onInit();
     _loadData();
+    _fetchCurrentPlan();
   }
 
   Future<void> _loadData() async {
     userEmail.value = AuthService.getUserEmail() ?? "";
     userPassword.value = await AuthService.getUserPassword() ?? "";
+  }
+
+  Future<void> _fetchCurrentPlan() async {
+    try {
+      final uri = Uri.parse(HomeApiConstant.baseUrl + '/subscription/current-plan/');
+      final response = await ApiClient.get(uri);
+
+      if (response.statusCode == 200) {
+        final data = response.data is String ? jsonDecode(response.data) : response.data;
+        if (data['success'] == true && data['data'] != null) {
+          final pData = data['data'];
+
+          final String pName = pData['plan_name'] ?? '';
+          final String bType = pData['billing_type'] ?? '';
+          final String pType = pData['plan_type'] ?? '';
+          
+          String fullPlanName = "$pName $bType".toLowerCase();
+          if (fullPlanName.isNotEmpty) {
+            fullPlanName = fullPlanName[0].toUpperCase() + fullPlanName.substring(1);
+          }
+          planNameAndType.value = fullPlanName;
+
+          if (pType.toUpperCase() == 'TEAM') {
+            isTeamPlan.value = true;
+            final int tLimit = pData['team_limit'] ?? 0;
+            enrolledUsersText.value = "Limit: $tLimit Users";
+          } else {
+            isTeamPlan.value = false;
+            enrolledUsersText.value = "";
+          }
+
+          final String expiresAt = pData['expires_at'] ?? '';
+          if (expiresAt.isNotEmpty) {
+            final dt = DateTime.parse(expiresAt).toLocal();
+            final mm = dt.month.toString().padLeft(2, '0');
+            final dd = dt.day.toString().padLeft(2, '0');
+            final yyyy = dt.year.toString();
+            renewalDateText.value = "Renewal Date: $mm/$dd/$yyyy";
+          }
+        } else {
+          planNameAndType.value = "No active plan";
+        }
+      } else {
+        planNameAndType.value = "Failed to load plan";
+      }
+    } catch (e) {
+      planNameAndType.value = "Failed to load plan";
+    } finally {
+      isLoadingPlan.value = false;
+    }
   }
 
   void togglePassword() {
@@ -203,11 +263,7 @@ class AccountScreen extends StatelessWidget {
         _buildLogoutSection(context),
         SizedBox(height: context.h(18)),
         _buildExitButton(context),
-        SizedBox(height: context.h(20)),
-        _buildTestNavigateButton(context),
-        SizedBox(height: context.h(10)),
-        _buildSingleSubscriberNavigateButton(context),
-        SizedBox(height: context.h(60)),
+   
       ],
     );
   }
@@ -351,46 +407,65 @@ class AccountScreen extends StatelessWidget {
           ),
         ),
         SizedBox(height: context.h(10)),
-        Text(
-          "sub.100 monthly",
+        Obx(() => Text(
+          c.planNameAndType.value,
           style: TextStyle(
             color: Colors.white,
             fontSize: context.sp(18),
             fontFamily: 'Lato',
             fontWeight: FontWeight.w500,
           ),
-        ),
-        SizedBox(height: context.h(10)),
-        Text(
-          "Enrolled Users: 4 of 100",
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: context.sp(18),
-            fontFamily: 'Lato',
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        SizedBox(height: context.h(10)),
-        Text(
-          "Renewal Date: 07/03/2026",
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: context.sp(18),
-            fontFamily: 'Lato',
-            fontWeight: FontWeight.w500,
-          ),
-        ),
+        )),
+        Obx(() {
+          if (c.enrolledUsersText.value.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: context.h(10)),
+              Text(
+                c.enrolledUsersText.value,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: context.sp(18),
+                  fontFamily: 'Lato',
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          );
+        }),
+        Obx(() {
+          if (c.renewalDateText.value.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: context.h(10)),
+              Text(
+                c.renewalDateText.value,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: context.sp(18),
+                  fontFamily: 'Lato',
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          );
+        }),
         SizedBox(height: context.h(4)),
         RRRightArrowTile(
           title: "Change Plan",
           fontWeight: FontWeight.w500,
-          onTap: () => Get.toNamed(AppRoutes.chooseYourPlan),
+          // onTap: () => Get.toNamed(AppRoutes.chooseYourPlan),
         ),
-        RRRightArrowTile(
-          title: "Manage Team",
-          fontWeight: FontWeight.w500,
-          onTap: () => Get.toNamed(AppRoutes.teamManager),
-        ),
+        Obx(() {
+          if (!c.isTeamPlan.value) return const SizedBox.shrink();
+          return RRRightArrowTile(
+            title: "Manage Team",
+            fontWeight: FontWeight.w500,
+            onTap: () => Get.toNamed(AppRoutes.teamManager),
+          );
+        }),
       ],
     );
   }
@@ -442,7 +517,7 @@ class AccountScreen extends StatelessWidget {
           onTap: () => Get.toNamed(AppRoutes.privacyPolicy),
         ),
         RRRightArrowTile(
-          title: "Terms of Use",
+          title: "Terms of Service",
           fontWeight: FontWeight.w500,
           onTap: () => Get.toNamed(AppRoutes.termsModal),
         ),
@@ -628,38 +703,6 @@ class AccountScreen extends StatelessWidget {
               fontWeight: FontWeight.w400,
               letterSpacing: 2,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTestNavigateButton(BuildContext context) {
-    return Center(
-      child: TextButton(
-        onPressed: () => Get.to(() => TeamUserScreen()),
-        child: Text(
-          "Test Team User Screen",
-          style: TextStyle(
-            color: Colors.white70,
-            fontSize: context.sp(16),
-            decoration: TextDecoration.underline,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSingleSubscriberNavigateButton(BuildContext context) {
-    return Center(
-      child: TextButton(
-        onPressed: () => Get.to(() => SingleSubscriberScreen()),
-        child: Text(
-          "Test Single Subscriber Screen",
-          style: TextStyle(
-            color: Colors.white70,
-            fontSize: context.sp(16),
-            decoration: TextDecoration.underline,
           ),
         ),
       ),

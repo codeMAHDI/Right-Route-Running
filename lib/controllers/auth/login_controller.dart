@@ -199,30 +199,7 @@ class LoginController extends GetxController {
     }
   }
 
-  // ─── FETCH USER INFO & ROUTE ──────────────────────────────
-  Future<void> fetchUserInfoAndRoute() async {
-    isLoading.value = true;
-    try {
-      final userInfoResponse = await _apiService.getUserInfo();
-      if (userInfoResponse['success'] == true) {
-        final planType = userInfoResponse['data']['current_plan_type'];
-        
-        // Business Owner goes to Team Manager, others go to Create Route (Homescreen)
-        if (planType == 'BUSINESS_OWNER' || planType == 'TEAM_OWNER') {
-          Get.offAllNamed(AppRoutes.teamManager);
-        } else {
-          Get.offAllNamed(AppRoutes.homeScreen);
-        }
-      } else {
-        // Fallback
-        Get.offAllNamed(AppRoutes.homeScreen);
-      }
-    } catch (e) {
-      Get.offAllNamed(AppRoutes.homeScreen);
-    } finally {
-      isLoading.value = false;
-    }
-  }
+
 
   // ─── BIOMETRIC AUTH ───────────────────────────────────────
   Future<void> initializeBiometrics() async {
