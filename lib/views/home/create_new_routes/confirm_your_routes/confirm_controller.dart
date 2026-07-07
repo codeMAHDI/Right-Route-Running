@@ -197,6 +197,34 @@ class ConfirmRouteController extends GetxController {
     _appendWaypoint(permitState, 'Destination',
         LatLng(currentLocation.latitude + 0.01, currentLocation.longitude + 0.01));
     _mapCenter = currentLocation;
+
+    _fetchRealUserLocation(permitState);
+  }
+
+  Future<void> _fetchRealUserLocation(PermitState permitState) async {
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
+        final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+        currentLocation = LatLng(pos.latitude, pos.longitude);
+        _mapCenter = currentLocation;
+
+        if (permitState.positions.length >= 2) {
+          permitState.positions[0] = currentLocation;
+          permitState.positions[1] = LatLng(currentLocation.latitude + 0.01, currentLocation.longitude + 0.01);
+
+          if (isMapReady.value && mapController != null) {
+            mapController!.animateCamera(CameraUpdate.newCameraPosition(
+              CameraPosition(target: currentLocation, zoom: 14.0),
+            ));
+            _refreshMap();
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   void _clearWaypointControllers() {
@@ -351,6 +379,13 @@ class ConfirmRouteController extends GetxController {
 
       if (eventType == DragEventType.start) {
         isDragging.value = true;
+        final bool isStartOrEnd = wpIndex == 0 || (wpIndex == permit.positions.length - 1 && permit.positions.length > 1);
+        await mapController!.updateSymbol(
+            annotation,
+            SymbolOptions(
+              iconOffset: const Offset(0, -40),
+              textOffset: isStartOrEnd ? null : const Offset(0, -2.7),
+            ));
       }
 
       if (wpIndex < permit.positions.length) {
@@ -359,6 +394,13 @@ class ConfirmRouteController extends GetxController {
 
       if (eventType == DragEventType.end) {
         isDragging.value = false;
+        final bool isStartOrEnd = wpIndex == 0 || (wpIndex == permit.positions.length - 1 && permit.positions.length > 1);
+        await mapController!.updateSymbol(
+            annotation,
+            SymbolOptions(
+              iconOffset: const Offset(0, 0),
+              textOffset: isStartOrEnd ? null : const Offset(0, 0.6),
+            ));
 
         final address =
             await _reverseGeocode(current.latitude, current.longitude);

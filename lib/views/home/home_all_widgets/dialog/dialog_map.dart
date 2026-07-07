@@ -13,7 +13,7 @@ void dialogMap(BuildContext context) {
     texts: [
       'The green "S" point is your current location.',
       'The red "E" point is your ending location for this permit.',
-      'Use a finger to move the Start and End points as close as possible to the start and end locations from your permit. They don\'t have to be exact.',
+      'Tap on the map to place your Start point. Move it as close to the starting point of your permit. Then, tap again to add your End point, placing it close to the end point on your first permit.',
       'Pinch the map with two fingers to zoom out. Spread two fingers to zoom in. Move the map with one finger.',
       'The "S" and "E" points form the boundary into which the waypoints from your permit will fit between.',
     ],

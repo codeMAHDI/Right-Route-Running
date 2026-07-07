@@ -16,13 +16,13 @@ import 'package:right_routes/views/home/create_new_routes/confirm_your_routes/cr
 import 'package:right_routes/views/home/create_new_routes/home_controller.dart';
 import 'package:right_routes/global_widgets/custom_info_dialog.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-
 import '../drive_screen/drive_screen.dart';
 
 // ─── Map Style ────────────────────────────────────────────────────────────────
 const _kMapTilerKey = 'dHNKoVs9jL46w6oUpFt3';
 const _kMapStyle =
-    'https://api.maptiler.com/maps/openstreetmap/style.json?key=$_kMapTilerKey';
+    // 'https://api.maptiler.com/maps/openstreetmap/style.json?key=$_kMapTilerKey';
+    'https://api.maptiler.com/maps/streets-v2/style.json?key=$_kMapTilerKey';
 
 class _C {
   static const darkBg = Color(0xFF0D1B2A);
@@ -568,8 +568,8 @@ class EditConfirmStartYourRoute extends StatelessWidget {
             padding: EdgeInsets.only(top: context.h(2)),
             child: SvgPicture.asset(
               'assets/icons/Question-Box-gray.svg',
-              width: context.w(20),
-              height: context.h(20),
+              width: context.w(24),
+              height: context.h(24),
             ),
           ),
         ),
@@ -949,12 +949,30 @@ class EditConfirmStartYourRoute extends StatelessWidget {
               GestureDetector(
                 onTap: () async {
                   if (!isListening.value) {
-                    bool available = await speech.initialize();
+                    bool available = await speech.initialize(
+                      onStatus: (status) {
+                        if (status == 'done' || status == 'notListening') {
+                          isListening.value = false;
+                        }
+                      },
+                      onError: (errorNotification) {
+                        isListening.value = false;
+                      },
+                    );
                     if (available) {
                       isListening.value = true;
-                      speech.listen(onResult: (val) {
-                        spokenText.value = val.recognizedWords;
-                      });
+                      String baseText = spokenText.value;
+                      if (baseText.isNotEmpty && !baseText.endsWith(' ')) {
+                        baseText += ' ';
+                      }
+                      speech.listen(
+                        onResult: (val) {
+                          spokenText.value = baseText + val.recognizedWords;
+                        },
+                        listenMode: stt.ListenMode.dictation,
+                        pauseFor: const Duration(minutes: 60),
+                        listenFor: const Duration(minutes: 60),
+                      );
                     } else {
                       Get.snackbar('Error', 'Microphone permission denied',
                           backgroundColor: Colors.red,
@@ -1010,7 +1028,6 @@ void showConfirmRouteInfoDialog(BuildContext context) {
                 fontSize: context.sp(17),
                 fontFamily: 'Lato',
                 fontWeight: FontWeight.w700,
-                height: 1.55,
               ),
             ),
             TextSpan(
@@ -1020,7 +1037,6 @@ void showConfirmRouteInfoDialog(BuildContext context) {
                 fontSize: context.sp(17),
                 fontFamily: 'Lato',
                 fontWeight: FontWeight.w400,
-                height: 1.55,
               ),
             ),
           ],

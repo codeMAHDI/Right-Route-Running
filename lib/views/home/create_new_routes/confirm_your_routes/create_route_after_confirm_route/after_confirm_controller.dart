@@ -79,6 +79,21 @@ class AfterConfirmController extends GetxController {
     }
   }
 
+  bool get isFormValid {
+    final sLat = startLat.value;
+    final sLng = startLng.value;
+    final eLat = endLat.value;
+    final eLng = endLng.value;
+    final pText = permitText.value;
+    final pFile = permitFile.value;
+
+    return sLat.isNotEmpty &&
+        sLng.isNotEmpty &&
+        eLat.isNotEmpty &&
+        eLng.isNotEmpty &&
+        (pText.isNotEmpty || pFile != null);
+  }
+
   Future<void> initSubsequentPermit(String routeId) async {
     endLocation.value = '';
     endLat.value = '';

@@ -7,7 +7,12 @@ class GetStartedSignInController extends GetxController {
   final LoginApiService _apiService = LoginApiService();
 
   final TextEditingController emailController = TextEditingController();
-  final TextEditingController otpController = TextEditingController();
+
+  // otpController is recreated on each resend because pin_code_fields
+  // internally disposes the controller when PinCodeTextField is removed
+  // from the widget tree. Reusing a disposed controller causes the
+  // "TextEditingController was used after being disposed" error.
+  TextEditingController otpController = TextEditingController();
 
   // pinResetKey is incremented to trigger a fresh empty pin field on resend
   final RxInt pinResetKey = 0.obs;
@@ -34,8 +39,17 @@ class GetStartedSignInController extends GetxController {
   @override
   void onClose() {
     emailController.dispose();
-    otpController.dispose();
+    // Do NOT dispose otpController here — pin_code_fields package
+    // already disposes it when PinCodeTextField is removed from tree.
+    // Double-disposing causes the "used after being disposed" crash.
     super.onClose();
+  }
+
+  /// Creates a fresh TextEditingController for the OTP pin field.
+  /// Must be called before incrementing pinResetKey so the new
+  /// PinCodeTextField gets a live (non-disposed) controller.
+  void _resetOtpController() {
+    otpController = TextEditingController();
   }
 
   void onOtpChanged(String value) {
@@ -103,8 +117,10 @@ class GetStartedSignInController extends GetxController {
 
         await Future.delayed(const Duration(milliseconds: 500));
 
-        // Navigate to Password Screen
-        Get.toNamed(AppRoutes.loginAccount, arguments: {
+        // Navigate to Password Screen — use offNamed to remove OTP screen
+        // from the stack. Keeping it alive causes the disposed otpController
+        // to be referenced when widgets try to rebuild.
+        Get.offNamed(AppRoutes.loginAccount, arguments: {
           'email': email.value,
         });
       } else {
@@ -141,7 +157,9 @@ class GetStartedSignInController extends GetxController {
       );
 
       if (result['success'] == true) {
-        otpController.clear();
+        // Create a fresh controller BEFORE the key change destroys the old
+        // PinCodeTextField (which will dispose the old otpController).
+        _resetOtpController();
         pinResetKey.value++; // triggers PinCodeTextField to rebuild fresh
         otp.value = '';
         Get.snackbar('Success', 'Code has been resent to ${email.value}',

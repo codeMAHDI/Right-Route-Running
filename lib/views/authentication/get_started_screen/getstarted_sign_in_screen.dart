@@ -43,9 +43,9 @@ class _GetStartedSignInScreenState extends State<GetStartedSignInScreen> {
           ),
         ),
         child: SafeArea(
-          child: OrientationBuilder(
-            builder: (context, orientation) {
-              final isLandscape = orientation == Orientation.landscape;
+          child: Builder(
+            builder: (context) {
+              final isLandscape = context.landscape;
               return isLandscape
                   ? _buildLandscape(context)
                   : _buildPortrait(context);
@@ -231,9 +231,9 @@ class _GetStartedSignInScreenState extends State<GetStartedSignInScreen> {
         Obx(() => Builder(
               key: ValueKey('pin_${controller.pinResetKey.value}'),
               builder: (ctx) {
-                final orientation = MediaQuery.of(ctx).orientation;
+                final isLandscape = ctx.landscape;
                 final screenW = MediaQuery.of(ctx).size.width;
-                final availableW = orientation == Orientation.landscape
+                final availableW = isLandscape
                     ? (screenW * 0.68) - 40
                     : screenW - 30;
                 final boxW = ((availableW / 6) - 4).clamp(40.0, 59.0);

@@ -43,9 +43,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           ),
         ),
         child: SafeArea(
-          child: OrientationBuilder(
-            builder: (context, orientation) {
-              final isLandscape = orientation == Orientation.landscape;
+          child: Builder(
+            builder: (context) {
+              final isLandscape = context.landscape;
               return isLandscape
                   ? _buildLandscape(context)
                   : _buildPortrait(context);

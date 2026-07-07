@@ -263,7 +263,7 @@ class AccountScreen extends StatelessWidget {
         _buildLogoutSection(context),
         SizedBox(height: context.h(18)),
         _buildExitButton(context),
-   
+        SizedBox(height: context.h(55)),
       ],
     );
   }

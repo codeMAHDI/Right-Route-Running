@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:get/get.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:right_routes/core/constants/services/api_client.dart';
 import 'package:right_routes/views/home/create_new_routes/home_controller.dart';
 import 'package:right_routes/utils/map_icon_util.dart';
@@ -34,7 +35,8 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
       clipBehavior: Clip.hardEdge,
       child: MapLibreMap(
         styleString:
-            'https://api.maptiler.com/maps/openstreetmap/style.json?key=dHNKoVs9jL46w6oUpFt3',
+            // 'https://api.maptiler.com/maps/openstreetmap/style.json?key=dHNKoVs9jL46w6oUpFt3',
+            'https://api.maptiler.com/maps/streets-v2/style.json?key=dHNKoVs9jL46w6oUpFt3',
         initialCameraPosition: const CameraPosition(
           target: LatLng(43.5460, -96.7313), // Default center
           zoom: 11.0,
@@ -58,6 +60,21 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
 
   Future<void> _onStyleLoaded() async {
     if (mapController == null) return;
+
+    if (_startSymbol == null && _endSymbol == null) {
+      try {
+        var perm = await Geolocator.checkPermission();
+        if (perm == LocationPermission.denied) {
+          perm = await Geolocator.requestPermission();
+        }
+        if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
+          final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+          await mapController!.animateCamera(CameraUpdate.newCameraPosition(
+            CameraPosition(target: LatLng(pos.latitude, pos.longitude), zoom: 14.0),
+          ));
+        }
+      } catch (_) {}
+    }
 
     await MapIconUtil.loadStartEndIcons(mapController);
 
@@ -185,7 +202,18 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
     dynamic annotation,
     DragEventType eventType,
   ) async {
+    if (eventType == DragEventType.start && annotation is Symbol) {
+      await mapController!.updateSymbol(
+          annotation, const SymbolOptions(iconOffset: Offset(0, -40)));
+      return;
+    }
+
     if (eventType != DragEventType.end) return;
+
+    if (annotation is Symbol) {
+      await mapController!.updateSymbol(
+          annotation, const SymbolOptions(iconOffset: Offset(0, 0)));
+    }
 
     final LatLng newCoords = current;
     String locationName = 'Unknown Location';
@@ -234,7 +262,7 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
         startCoords,
         endCoords,
       ]);
-      _routeLine = await mapController!.addLine(
+      _routeLine = await mapController!.addLine( 
         LineOptions(
           geometry: routeGeometry,
           lineColor: '#F58842',

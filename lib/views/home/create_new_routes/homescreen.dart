@@ -556,12 +556,30 @@ class _HomescreenState extends State<Homescreen> {
               GestureDetector(
                 onTap: () async {
                   if (!isListening.value) {
-                    bool available = await speech.initialize();
+                    bool available = await speech.initialize(
+                      onStatus: (status) {
+                        if (status == 'done' || status == 'notListening') {
+                          isListening.value = false;
+                        }
+                      },
+                      onError: (errorNotification) {
+                        isListening.value = false;
+                      },
+                    );
                     if (available) {
                       isListening.value = true;
-                      speech.listen(onResult: (val) {
-                        spokenText.value = val.recognizedWords;
-                      });
+                      String baseText = spokenText.value;
+                      if (baseText.isNotEmpty && !baseText.endsWith(' ')) {
+                        baseText += ' ';
+                      }
+                      speech.listen(
+                        onResult: (val) {
+                          spokenText.value = baseText + val.recognizedWords;
+                        },
+                        listenMode: stt.ListenMode.dictation,
+                        pauseFor: const Duration(minutes: 60),
+                        listenFor: const Duration(minutes: 60),
+                      );
                     } else {
                       Get.snackbar('Error', 'Microphone permission denied',
                           backgroundColor: Colors.red,
@@ -605,19 +623,23 @@ class _HomescreenState extends State<Homescreen> {
 
   Widget _buildContinueButton(BuildContext context) {
     return Center(
-      child: Obx(() => CustomButton(
-            text: _ctrl.isCreating.value ? 'Loading...' : 'CONTINUE',
+      child: Obx(() {
+        final bool isValid = _ctrl.isFormValid;
+        
+        return CustomButton(
+            text: _ctrl.isCreating.value ? 'LOADING...' : 'CONTINUE',
             width: _ctrl.isCreating.value ? context.w(160) : context.w(150),
             height: context.h(50),
             fontSize: _ctrl.isCreating.value ? context.sp(22) : context.sp(26),
-            backgroundColor: AppColors.orange,
+            backgroundColor: isValid ? AppColors.orange : AppColors.medGray,
             borderRadius: 13,
-            onPressed: _ctrl.isCreating.value
-                ? () {}
+            onPressed: (_ctrl.isCreating.value || !isValid)
+                ? null
                 : () {
                     _ctrl.submitCreateRoute();
                   },
-          )),
+          );
+      }),
     );
   }
 

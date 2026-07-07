@@ -265,6 +265,7 @@ class HomeController extends GetxController {
 
   // New State Variables
   final routeNameController = TextEditingController();
+  final RxString routeName = ''.obs;
   final RxString startLocation = ''.obs;
   final RxString startLat = ''.obs;
   final RxString startLng = ''.obs;
@@ -290,11 +291,15 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     _loadDraft();
+    routeName.value = routeNameController.text; // sync initial value
     _setupAutoSave();
   }
 
   void _setupAutoSave() {
-    routeNameController.addListener(_saveDraft);
+    routeNameController.addListener(() {
+      routeName.value = routeNameController.text;
+      _saveDraft();
+    });
     ever(startLocation, (_) => _saveDraft());
     ever(startLat, (_) => _saveDraft());
     ever(startLng, (_) => _saveDraft());
@@ -303,6 +308,23 @@ class HomeController extends GetxController {
     ever(endLng, (_) => _saveDraft());
     ever(permitText, (_) => _saveDraft());
     ever(permitFile, (_) => _saveDraft());
+  }
+
+  bool get isFormValid {
+    final rName = routeName.value;
+    final sLat = startLat.value;
+    final sLng = startLng.value;
+    final eLat = endLat.value;
+    final eLng = endLng.value;
+    final pText = permitText.value;
+    final pFile = permitFile.value;
+
+    return rName.trim().isNotEmpty &&
+        sLat.isNotEmpty &&
+        sLng.isNotEmpty &&
+        eLat.isNotEmpty &&
+        eLng.isNotEmpty &&
+        (pText.isNotEmpty || pFile != null);
   }
 
   void _saveDraft() {

@@ -13,12 +13,30 @@ import 'package:right_routes/controllers/auth/enter_email_controller.dart';
 
 /// ═══════════════════════════════════════════════════════════
 /// LoginAccount - Screen with Updated Controller Integration
+/// Using StatefulWidget to properly manage LoginController
+/// lifecycle and prevent TextEditingController disposal issues.
 /// ═══════════════════════════════════════════════════════════
-class LoginAccount extends StatelessWidget {
-  LoginAccount({super.key});
+class LoginAccount extends StatefulWidget {
+  const LoginAccount({super.key});
 
-  final loginTroggleController = Get.put(ToggleController());
-  final controller = Get.put(LoginController());
+  @override
+  State<LoginAccount> createState() => _LoginAccountState();
+}
+
+class _LoginAccountState extends State<LoginAccount> {
+  late LoginController controller;
+  late ToggleController loginTroggleController;
+
+  @override
+  void initState() {
+    super.initState();
+    // Delete any stale controller that may have a disposed passwordController,
+    // then create a fresh one. This prevents "used after being disposed" errors
+    // when navigating to this screen after OTP verification.
+    Get.delete<LoginController>(force: true);
+    controller = Get.put(LoginController());
+    loginTroggleController = Get.put(ToggleController());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,9 +51,9 @@ class LoginAccount extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: OrientationBuilder(
-            builder: (context, orientation) {
-              final bool isLandscape = orientation == Orientation.landscape;
+          child: Builder(
+            builder: (context) {
+              final bool isLandscape = context.landscape;
               return Padding(
                 padding: isLandscape
                     ? EdgeInsets.all(context.s(12))
