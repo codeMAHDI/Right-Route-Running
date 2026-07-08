@@ -33,13 +33,6 @@ class _HomescreenState extends State<Homescreen> {
         ? Get.find<HomeController>()
         : Get.put(HomeController(), permanent: true);
 
-    // Clear old data so previous route's start point doesn't auto-draw
-    // Deferred to post-frame to avoid triggering setState on TextEditingController listeners during build phase.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _ctrl.resetNewRouteData();
-      }
-    });
   }
 
   @override

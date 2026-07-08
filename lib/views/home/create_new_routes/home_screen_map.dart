@@ -12,7 +12,8 @@ import 'package:right_routes/views/home/create_new_routes/home_controller.dart';
 import 'package:right_routes/utils/map_icon_util.dart';
 
 class HomeScreenMap extends StatefulWidget {
-  const HomeScreenMap({super.key});
+  final bool isFullScreen;
+  const HomeScreenMap({super.key, this.isFullScreen = false});
 
   @override
   State<HomeScreenMap> createState() => _HomeScreenMapState();
@@ -25,45 +26,239 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
   Symbol? _startSymbol;
   Symbol? _endSymbol;
   Line? _routeLine;
+  int _pickingState = 0; // 0=Start, 1=End, 2=Done
+
+  void _updatePickingState() {
+    if (_ctrl.endLat.value.isNotEmpty) {
+      _pickingState = 2;
+    } else if (_ctrl.startLat.value.isNotEmpty) {
+      _pickingState = 1;
+    } else {
+      _pickingState = 0;
+    }
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 300.h,
+      height: widget.isFullScreen ? double.infinity : 300.h,
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(4.r),
       ),
       clipBehavior: Clip.hardEdge,
-      child: MapLibreMap(
-        styleString:
-            // 'https://api.maptiler.com/maps/openstreetmap/style.json?key=dHNKoVs9jL46w6oUpFt3',
-            'https://api.maptiler.com/maps/streets-v2/style.json?key=dHNKoVs9jL46w6oUpFt3',
-        initialCameraPosition: const CameraPosition(
-          target: LatLng(43.5460, -96.7313), // Default center
-          zoom: 11.0,
-        ),
-        myLocationEnabled: true,
-        compassEnabled: false,
-        zoomGesturesEnabled: true,
-        scrollGesturesEnabled: true,
-        rotateGesturesEnabled: true,
-        tiltGesturesEnabled: true,
-        onMapCreated: (controller) {
-          mapController = controller;
-          mapController!.onFeatureDrag.add(_onFeatureDrag);
-        },
-        onStyleLoadedCallback: _onStyleLoaded,
-        onMapClick: _onMapClick,
-        // Removed gestureRecognizers to allow proper multi-touch zoom and smooth panning
+      child: Stack(
+        children: [
+          MapLibreMap(
+            styleString:
+                // 'https://api.maptiler.com/maps/openstreetmap/style.json?key=dHNKoVs9jL46w6oUpFt3',
+                'https://api.maptiler.com/maps/streets-v2/style.json?key=dHNKoVs9jL46w6oUpFt3',
+            initialCameraPosition: const CameraPosition(
+              target: LatLng(43.5460, -96.7313), // Default center
+              zoom: 11.0,
+            ),
+            myLocationEnabled: true,
+            compassEnabled: false,
+            zoomGesturesEnabled: true,
+            scrollGesturesEnabled: true,
+            rotateGesturesEnabled: true,
+            tiltGesturesEnabled: true,
+            trackCameraPosition: true,
+            onMapCreated: (controller) {
+              mapController = controller;
+              mapController!.onFeatureDrag.add(_onFeatureDrag);
+            },
+            onStyleLoadedCallback: _onStyleLoaded,
+            // Removed onMapClick for center pin placement
+          ),
+          if (_pickingState < 2)
+            Center(
+              child: Container(
+                width: 50.0,
+                height: 50.0,
+                decoration: BoxDecoration(
+                  color: _pickingState == 0 ? const Color(0xFF1BA345) : const Color(0xFFFF0000),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 4.0),
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black26, blurRadius: 6.0, offset: Offset(0, 3)),
+                  ],
+                ),
+                child: Center(
+                  child: Text(
+                    _pickingState == 0 ? 'S' : 'E',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 28.0,
+                      fontWeight: FontWeight.w900,
+                      fontFamily: 'Lato',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (_pickingState < 2)
+            Positioned(
+              bottom: 20.h,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFF58842),
+                    padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                  onPressed: _confirmCenterLocation,
+                  child: Text(
+                    _pickingState == 0 ? 'Confirm Start' : 'Confirm End',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (_pickingState == 2)
+            Positioned(
+              bottom: 20.h,
+              left: 20.w,
+              child: InkWell(
+                onTap: _resetMap,
+                child: Container(
+                  padding: EdgeInsets.all(8.r),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(4.r),
+                    boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                  ),
+                  child: const Icon(Icons.refresh, color: Colors.black87),
+                ),
+              ),
+            ),
+          Positioned(
+            top: 10.h,
+            right: 10.w,
+            child: InkWell(
+              onTap: () async {
+                if (widget.isFullScreen) {
+                  Get.back();
+                } else {
+                  await Get.to(
+                    () => Scaffold(
+                      body: SafeArea(
+                        child: HomeScreenMap(isFullScreen: true),
+                      ),
+                    ),
+                  );
+                  _syncMarkersFromController();
+                }
+              },
+              child: Container(
+                padding: EdgeInsets.all(8.r),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(4.r),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 4,
+                    )
+                  ],
+                ),
+                child: Icon(
+                  widget.isFullScreen ? Icons.fullscreen_exit : Icons.fullscreen,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  Future<void> _syncMarkersFromController() async {
+    if (mapController == null) return;
+    try {
+      await mapController!.clearSymbols();
+      await mapController!.clearLines();
+    } catch (e) {
+      debugPrint('Error clearing map: $e');
+    }
+    _startSymbol = null;
+    _endSymbol = null;
+    _routeLine = null;
+
+    if (_ctrl.startLat.value.isNotEmpty && _ctrl.startLng.value.isNotEmpty) {
+      double lat = double.tryParse(_ctrl.startLat.value) ?? 0.0;
+      double lng = double.tryParse(_ctrl.startLng.value) ?? 0.0;
+      if (lat != 0.0 && lng != 0.0) {
+        final coordinates = LatLng(lat, lng);
+        _startSymbol = await mapController!.addSymbol(
+          SymbolOptions(
+            geometry: coordinates,
+            iconImage: 'start-icon',
+            iconSize: 1.0,
+            iconAnchor: 'center',
+            draggable: true,
+          ),
+        );
+      }
+    }
+
+    if (_ctrl.endLat.value.isNotEmpty && _ctrl.endLng.value.isNotEmpty) {
+      double lat = double.tryParse(_ctrl.endLat.value) ?? 0.0;
+      double lng = double.tryParse(_ctrl.endLng.value) ?? 0.0;
+      if (lat != 0.0 && lng != 0.0) {
+        final coordinates = LatLng(lat, lng);
+        _endSymbol = await mapController!.addSymbol(
+          SymbolOptions(
+            geometry: coordinates,
+            iconImage: 'end-icon',
+            iconSize: 1.0,
+            iconAnchor: 'center',
+            draggable: true,
+          ),
+        );
+
+        final routeGeometry = await _fetchOsrmRoute([
+          _startSymbol!.options.geometry!,
+          coordinates,
+        ]);
+
+        _routeLine = await mapController!.addLine(
+          LineOptions(
+            geometry: routeGeometry,
+            lineColor: '#F58842',
+            lineWidth: 5.0,
+            lineOpacity: 0.9,
+            lineJoin: 'round',
+          ),
+        );
+
+        await _fitBounds([_startSymbol!.options.geometry!, coordinates]);
+      }
+    } else if (_startSymbol != null) {
+      await mapController!.animateCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(target: _startSymbol!.options.geometry!, zoom: 14.0),
+        ),
+      );
+    }
+    
+    _updatePickingState();
   }
 
   Future<void> _onStyleLoaded() async {
     if (mapController == null) return;
 
-    if (_startSymbol == null && _endSymbol == null) {
+    if (_ctrl.startLat.value.isEmpty && _ctrl.endLat.value.isEmpty) {
       try {
         var perm = await Geolocator.checkPermission();
         if (perm == LocationPermission.denied) {
@@ -80,31 +275,17 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
 
     await MapIconUtil.loadStartEndIcons(mapController);
 
-    if (_ctrl.startLat.value.isNotEmpty && _ctrl.startLng.value.isNotEmpty) {
-      double lat = double.tryParse(_ctrl.startLat.value) ?? 0.0;
-      double lng = double.tryParse(_ctrl.startLng.value) ?? 0.0;
-      if (lat != 0.0 && lng != 0.0) {
-        final coordinates = LatLng(lat, lng);
-        _startSymbol = await mapController!.addSymbol(
-          SymbolOptions(
-            geometry: coordinates,
-            iconImage: 'start-icon',
-            iconSize: 1.0,
-            iconAnchor: 'center',
-            zIndex: 100,
-            draggable: true,
-          ),
-        );
-        await mapController!.animateCamera(
-          CameraUpdate.newCameraPosition(
-            CameraPosition(target: coordinates, zoom: 14.0),
-          ),
-        );
-      }
-    }
+    await _syncMarkersFromController();
   }
 
-  Future<void> _onMapClick(Point<double> point, LatLng coordinates) async {
+  Future<void> _confirmCenterLocation() async {
+    if (mapController == null) return;
+    final cameraPos = mapController!.cameraPosition;
+    if (cameraPos == null) return;
+    await _handleLocationSelection(cameraPos.target);
+  }
+
+  Future<void> _handleLocationSelection(LatLng coordinates) async {
     if (mapController == null) return;
 
     // Determine location name
@@ -124,7 +305,7 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
       debugPrint('Geocoding error: $e');
     }
 
-    if (_startSymbol == null) {
+    if (_pickingState == 0) {
       // Forcefully clear any stray ghost symbols/lines to ensure a clean slate
       try {
         await mapController!.clearSymbols();
@@ -140,15 +321,14 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
           iconImage: 'start-icon',
           iconSize: 1.0,
           iconAnchor: 'center',
-          zIndex: 100,
           draggable: true,
         ),
       );
       _ctrl.startLat.value = coordinates.latitude.toString();
       _ctrl.startLng.value = coordinates.longitude.toString();
       _ctrl.startLocation.value = locationName;
-      _ctrl.startLng.value = coordinates.longitude.toString();
-    } else if (_endSymbol == null) {
+      _updatePickingState();
+    } else if (_pickingState == 1) {
       // Set End Location
       _endSymbol = await mapController!.addSymbol(
         SymbolOptions(
@@ -156,7 +336,6 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
           iconImage: 'end-icon',
           iconSize: 1.0,
           iconAnchor: 'center',
-          zIndex: 100,
           draggable: true,
         ),
       );
@@ -180,28 +359,31 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
       _ctrl.endLat.value = coordinates.latitude.toString();
       _ctrl.endLng.value = coordinates.longitude.toString();
       _ctrl.endLocation.value = locationName;
-      _ctrl.endLng.value = coordinates.longitude.toString();
 
       // Smooth zoom to fit both points
       await _fitBounds([_startSymbol!.options.geometry!, coordinates]);
-    } else {
-      // Reset if both are set and clicked again
-      try {
-        await mapController!.clearSymbols();
-        await mapController!.clearLines();
-      } catch (e) {
-        debugPrint('Error clearing map: $e');
-      }
-      _startSymbol = null;
-      _endSymbol = null;
-      _routeLine = null;
-      _ctrl.startLat.value = '';
-      _ctrl.startLng.value = '';
-      _ctrl.startLocation.value = '';
-      _ctrl.endLat.value = '';
-      _ctrl.endLng.value = '';
-      _ctrl.endLocation.value = '';
+      _updatePickingState();
     }
+  }
+
+  void _resetMap() async {
+    try {
+      await mapController!.clearSymbols();
+      await mapController!.clearLines();
+    } catch (e) {
+      debugPrint('Error clearing map: $e');
+    }
+    _startSymbol = null;
+    _endSymbol = null;
+    _routeLine = null;
+    _ctrl.startLat.value = '';
+    _ctrl.startLng.value = '';
+    _ctrl.startLocation.value = '';
+    _ctrl.endLat.value = '';
+    _ctrl.endLng.value = '';
+    _ctrl.endLocation.value = '';
+    
+    _updatePickingState();
   }
 
   void _onFeatureDrag(
@@ -215,7 +397,7 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
   ) async {
     if (eventType == DragEventType.start && annotation is Symbol) {
       await mapController!.updateSymbol(
-          annotation, const SymbolOptions(iconOffset: Offset(0, -40)));
+          annotation, const SymbolOptions(iconOffset: Offset(0, -80)));
       return;
     }
 

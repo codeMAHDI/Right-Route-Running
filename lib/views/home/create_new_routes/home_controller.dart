@@ -451,6 +451,7 @@ class HomeController extends GetxController {
 
     if (result['success'] == true) {
       AuthService.clearDraftRouteData('home');
+      resetNewRouteData();
       Get.snackbar('Success', result['message'] ?? 'Route created successfully',
           backgroundColor: Colors.green,
           colorText: Colors.white,
