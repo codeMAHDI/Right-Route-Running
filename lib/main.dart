@@ -21,7 +21,6 @@ Future<void> main() async {
 
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Services
   Get.put(DeviceStorageService());
   Get.put(AuthController(
     authRepository: AuthRepositoryImpl(
