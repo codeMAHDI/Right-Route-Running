@@ -9,7 +9,7 @@ import '../../../core/constants/services/auth_service.dart';
 import '../../../utils/assets_manager.dart';
 import 'dart:convert';
 import '../../../core/constants/services/api_client.dart';
-import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
+import 'package:right_routes/core/constants/api_config/home_api_constant/home_api_constant.dart';
 import 'logout_api_service.dart';
 import 'team_user_screen.dart';
 import 'single_subscriber_screen.dart';

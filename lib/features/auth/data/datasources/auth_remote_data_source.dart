@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import '../../../../views/home/home_api_constant/home_api_constant.dart';
+import '../../../../core/constants/api_config/home_api_constant/home_api_constant.dart';
 
 abstract class AuthRemoteDataSource {
   Future<Response> checkDeviceInfo(Map<String, dynamic> deviceInfo);

@@ -1,9 +1,7 @@
-class HomeApiConstant {
-  static const String baseUrl = "http://16.192.4.30:8003/api/v1";
-
+﻿class HomeApiConstant {
+  static const String baseUrl = "http://54.236.158.228:8003/api/v1";
 
   // ---------------------  above is baseurl ------------------
-
 
   static const String createRoute = "/navigation/create-route/";
   static const String routePost = "/route/";

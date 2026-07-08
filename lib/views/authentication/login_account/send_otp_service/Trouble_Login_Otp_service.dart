@@ -16,7 +16,7 @@ class TroubleLoginOtpService {
   }) async {
     try {
       // ✅ IMPORTANT: Trailing slash added
-      final url = Uri.parse(ApiConfig.fullRequestOtpUrl);
+      final url = Uri.parse(ApiConfig.fullDirectLoginOtpSendUrl);
 
       print('');
       print('═══════════════════════════════════════════════════');
@@ -120,11 +120,12 @@ class TroubleLoginOtpService {
   // ✅ VERIFY OTP - ✅ WITH TRAILING SLASH
   // ═══════════════════════════════════════════════════════════
   Future<Map<String, dynamic>> verifyOtp({
+    required String email,
     required String otp,
   }) async {
     try {
       // ✅ IMPORTANT: Trailing slash added
-      final url = Uri.parse(ApiConfig.fullVerifyOtpUrl);
+      final url = Uri.parse(ApiConfig.fullDirectLoginOtpVerifyUrl);
 
       print('');
       print('═══════════════════════════════════════════════════');
@@ -133,22 +134,13 @@ class TroubleLoginOtpService {
       print('🔐 OTP: $otp');
       print('📍 Endpoint: $url');
 
-      // Get email token from AuthService
-      final emailToken = await AuthService.getEmailToken();
-      if (emailToken == null || emailToken.isEmpty) {
-        throw Exception('Email token not found. Please request OTP again.');
-      }
-
-      print('🎫 Email Token: ${emailToken.substring(0, 20)}...');
-
       // Prepare headers
       final headers = {
         'Content-Type': 'application/json',
-        'X-Email-Token': emailToken,
       };
 
       // Prepare body
-      final body = {'otp': otp};
+      final body = {'email': email, 'otp_code': otp};
       print('📋 Request Body: $body');
 
       // Make API call

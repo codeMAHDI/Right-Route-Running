@@ -9,11 +9,11 @@ import 'package:get/get.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:right_routes/core/constants/services/api_client.dart';
 import 'package:right_routes/core/constants/services/route_permit_service.dart';
-import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
+import 'package:right_routes/core/constants/api_config/home_api_constant/home_api_constant.dart';
 import 'package:right_routes/views/home/create_new_routes/home_controller.dart';
 import 'package:right_routes/utils/map_icon_util.dart';
-import 'package:dio/dio.dart' as dio;
-
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import 'package:dio/dio.dart' as dio;
 
 class PermitState {
@@ -600,11 +600,11 @@ class ConfirmRouteController extends GetxController {
 
     for (int attempt = 0; attempt <= _osrmMaxRetries; attempt++) {
       try {
-        final response = await ApiClient.get(uri,
-            headers: {'User-Agent': 'RightRoutes/1.0'}, requireAuth: false);
+        final response = await http.get(uri,
+            headers: {'User-Agent': 'RightRoutes/1.0'});
 
         if (response.statusCode == 200) {
-          final data = response.data;
+          final data = json.decode(response.body);
           final routes = data['routes'] as List?;
           if (routes != null && routes.isNotEmpty) {
             final geometry = (routes[0] as Map<String, dynamic>)['geometry']

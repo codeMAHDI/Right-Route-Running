@@ -5,11 +5,14 @@ import 'package:right_routes/core/routes/all_routes.dart';
 import '../../../core/constants/services/auth_service.dart';
 import 'package:right_routes/views/authentication/login_account/login_api_service/login_api_service.dart';
 
+import 'package:right_routes/views/authentication/login_account/send_otp_service/Trouble_Login_Otp_service.dart';
+
 /// ───────────────────────────────────────────────────────────
 /// LoginController - GetX State Management
 /// ───────────────────────────────────────────────────────────
 class LoginController extends GetxController {
   final LoginApiService _apiService = LoginApiService();
+  final TroubleLoginOtpService _troubleLoginService = TroubleLoginOtpService();
 
   // Observables
   final userEmail = ''.obs;
@@ -19,7 +22,7 @@ class LoginController extends GetxController {
   final isLoading = false.obs;
   final isSendingOtp = false.obs;
   final isTouchIDEnabled = false.obs;
-
+  
   // Biometric
   final canCheckBiometrics = false.obs;
   final isBiometricSupported = false.obs;
@@ -105,7 +108,7 @@ class LoginController extends GetxController {
     isSendingOtp.value = true;
 
     try {
-      final result = await _apiService.sendOtp(email: userEmail.value, purpose: 'LOGIN');
+      final result = await _troubleLoginService.sendOtp(email: userEmail.value);
 
       if (result['success'] == true) {
         _showSuccess(result['message'] ?? 'OTP sent to your email');
@@ -115,7 +118,7 @@ class LoginController extends GetxController {
           AppRoutes.otpVerificationScreen,
           arguments: {
             'email': userEmail.value, 
-            'purpose': 'LOGIN', 
+            'purpose': 'TROUBLE_LOGIN', 
             'nextRoute': AppRoutes.weLoggedYou,
           },
         );

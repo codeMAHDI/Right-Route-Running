@@ -6,7 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:right_routes/core/constants/services/api_client.dart';
 import 'package:right_routes/models/drive_route_permit_model.dart';
-import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
+import 'package:right_routes/core/constants/api_config/home_api_constant/home_api_constant.dart';
 
 class RoutePermitService {
   /// Fetches all permits for a given [routeId].

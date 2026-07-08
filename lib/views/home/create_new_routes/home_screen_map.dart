@@ -1,10 +1,12 @@
 import 'dart:math';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:get/get.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:right_routes/core/constants/services/api_client.dart';
 import 'package:right_routes/views/home/create_new_routes/home_controller.dart';
 import 'package:right_routes/utils/map_icon_util.dart';
@@ -123,6 +125,14 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
     }
 
     if (_startSymbol == null) {
+      // Forcefully clear any stray ghost symbols/lines to ensure a clean slate
+      try {
+        await mapController!.clearSymbols();
+        await mapController!.clearLines();
+      } catch (e) {
+        debugPrint('Error clearing map: $e');
+      }
+
       // Set Start Location
       _startSymbol = await mapController!.addSymbol(
         SymbolOptions(
@@ -176,10 +186,11 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
       await _fitBounds([_startSymbol!.options.geometry!, coordinates]);
     } else {
       // Reset if both are set and clicked again
-      await mapController!.removeSymbol(_startSymbol!);
-      await mapController!.removeSymbol(_endSymbol!);
-      if (_routeLine != null) {
-        await mapController!.removeLine(_routeLine!);
+      try {
+        await mapController!.clearSymbols();
+        await mapController!.clearLines();
+      } catch (e) {
+        debugPrint('Error clearing map: $e');
       }
       _startSymbol = null;
       _endSymbol = null;
@@ -315,11 +326,10 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
 
     for (int attempt = 0; attempt <= 2; attempt++) {
       try {
-        final response = await ApiClient.get(uri,
-            headers: {'User-Agent': 'RightRoutes/1.0'}, requireAuth: false);
+        final response = await http.get(uri).timeout(const Duration(seconds: 10));
 
         if (response.statusCode == 200) {
-          final data = response.data;
+          final data = json.decode(response.body);
           final routes = data['routes'] as List?;
           if (routes != null && routes.isNotEmpty) {
             final geometry = (routes[0] as Map<String, dynamic>)['geometry']
@@ -342,3 +352,4 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
     return List.from(points);
   }
 }
+

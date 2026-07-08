@@ -1,5 +1,3 @@
-// lib/config/api_config.dart
-
 /// API Configuration for Right Routes App
 /// Manages different API endpoints for development and production
 class ApiConfig {
@@ -17,11 +15,11 @@ class ApiConfig {
       // Development URLs
       switch (currentDevice) {
         case DeviceType.androidEmulator:
-          return 'http://16.192.4.30:8003/api/v1'; // Android emulator
+          return 'http://54.236.158.228:8003/api/v1'; // Android emulator
         case DeviceType.iosSimulator:
-          return 'http://16.192.4.30:8003/api/v1'; // iOS simulator
+          return 'http://54.236.158.228:8003/api/v1'; // iOS simulator
         case DeviceType.realDevice:
-          return 'http://16.192.4.30:8003/api/v1'; // Your actual backend IP
+          return 'http://54.236.158.228:8003/api/v1'; // Your actual backend IP
       }
     } else {
       // Production URL
@@ -46,6 +44,8 @@ class ApiConfig {
   static const String resendOtpEndpoint = '/auth/resend-otp/';
   static const String verifyOtpEndpoint = '/auth/verify-otp/';
   static const String checkEmailEndpoint = '/auth/continue/';
+  static const String directLoginOtpSendEndpoint = '/auth/direct-login/otp-send/';
+  static const String directLoginOtpVerifyEndpoint = '/auth/direct-login/otp-verification/';
 
   // ─── USER PROFILE & ACCOUNT ────────────────────────────────────────────────
   static const String profileEndpoint = '/auth/profile/';
@@ -78,6 +78,8 @@ class ApiConfig {
   static String get fullResendOtpUrl => '$baseUrl$resendOtpEndpoint';
   static String get fullVerifyOtpUrl => '$baseUrl$verifyOtpEndpoint';
   static String get fullCheckEmailUrl => '$baseUrl$checkEmailEndpoint';
+  static String get fullDirectLoginOtpSendUrl => '$baseUrl$directLoginOtpSendEndpoint';
+  static String get fullDirectLoginOtpVerifyUrl => '$baseUrl$directLoginOtpVerifyEndpoint';
 
   // Profile URLs
   static String get fullProfileUrl => '$baseUrl$profileEndpoint';
@@ -91,14 +93,13 @@ class ApiConfig {
 
   // Other URLs
   static String get fullOcrUrl => '$baseUrl$processOcrEndpoint';
-  static String get fullUrl => fullOcrUrl; // ✅ Alias for backward compatibility
-
+  static String get fullUrl => fullOcrUrl; 
   // ========== TIMEOUT CONFIGURATIONS ==========
   static const Duration connectionTimeout = Duration(seconds: 60);
   static const Duration receiveTimeout = Duration(seconds: 60);
 
   // ========== FILE UPLOAD LIMITS ==========
-  static const int maxFileSize = 10 * 1024 * 1024; // 10 MB
+  static const int maxFileSize = 10 * 1024 * 1024; 
   static const List<String> allowedFileTypes = ['pdf', 'png', 'jpg', 'jpeg'];
 
   // ========== DEBUG INFO ==========

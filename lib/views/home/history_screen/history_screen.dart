@@ -198,16 +198,39 @@ class HistoryScreen extends StatelessWidget {
                             );
                           }
                           if (controller.routes.isEmpty) {
-                            return Center(
-                              child: Text(
-                                'No routes found',
-                                style: TextStyle(color: Colors.white, fontSize: context.sp(16)),
+                            return RefreshIndicator(
+                              color: AppColors.orange,
+                              onRefresh: () async {
+                                await controller.fetchRoutes(showLoading: false);
+                              },
+                              child: CustomScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                slivers: [
+                                  SliverFillRemaining(
+                                    child: Center(
+                                      child: Text(
+                                        'No routes found',
+                                        style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: context.sp(16)),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             );
                           }
-                          return ListView.builder(
-                            itemCount: controller.routes.length,
-                            itemBuilder: (context, index) => _routeItem(context, index),
+                          return RefreshIndicator(
+                            color: AppColors.orange,
+                            onRefresh: () async {
+                              await controller.fetchRoutes(showLoading: false);
+                            },
+                            child: ListView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              itemCount: controller.routes.length,
+                              itemBuilder: (context, index) =>
+                                  _routeItem(context, index),
+                            ),
                           );
                         }),
                       ),

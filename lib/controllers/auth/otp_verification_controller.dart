@@ -4,8 +4,11 @@ import 'package:right_routes/core/routes/all_routes.dart';
 import '../../../../core/constants/services/auth_service.dart';
 import 'package:right_routes/views/authentication/login_account/login_api_service/login_api_service.dart';
 
+import 'package:right_routes/views/authentication/login_account/send_otp_service/Trouble_Login_Otp_service.dart';
+
 class OtpVerificationController extends GetxController {
   final LoginApiService _apiService = LoginApiService();
+  final TroubleLoginOtpService _troubleLoginService = TroubleLoginOtpService();
 
   final RxString otp = ''.obs;
   final RxBool isVerifying = false.obs;
@@ -62,11 +65,19 @@ class OtpVerificationController extends GetxController {
     isVerifying.value = true;
 
     try {
-      final result = await _apiService.verifyOtp(
-        email: email, 
-        otpCode: otp.value,
-        purpose: purpose,
-      );
+      Map<String, dynamic> result;
+      if (purpose == 'TROUBLE_LOGIN') {
+        result = await _troubleLoginService.verifyOtp(
+          email: email,
+          otp: otp.value,
+        );
+      } else {
+        result = await _apiService.verifyOtp(
+          email: email, 
+          otpCode: otp.value,
+          purpose: purpose,
+        );
+      }
 
       if (result['success'] == true) {
         final rawData = result['data'];
@@ -77,8 +88,27 @@ class OtpVerificationController extends GetxController {
         await Future.delayed(const Duration(milliseconds: 800));
 
         // Robust token extraction
-        final accessToken = data['access'] ?? (data['tokens'] != null ? data['tokens']['access'] : null);
-        final refreshToken = data['refresh'] ?? (data['tokens'] != null ? data['tokens']['refresh'] : null);
+        var accessToken = data['access'] ?? data['access_token'] ?? data['token'];
+        if (accessToken == null && data['tokens'] != null) {
+          accessToken = data['tokens']['access'] ?? data['tokens']['access_token'] ?? data['tokens']['token'];
+        }
+        if (accessToken == null) {
+          accessToken = rawData['access'] ?? rawData['access_token'] ?? rawData['token'];
+        }
+        if (accessToken == null && rawData['tokens'] != null) {
+          accessToken = rawData['tokens']['access'] ?? rawData['tokens']['access_token'] ?? rawData['tokens']['token'];
+        }
+        
+        var refreshToken = data['refresh'] ?? data['refresh_token'];
+        if (refreshToken == null && data['tokens'] != null) {
+          refreshToken = data['tokens']['refresh'] ?? data['tokens']['refresh_token'];
+        }
+        if (refreshToken == null) {
+          refreshToken = rawData['refresh'] ?? rawData['refresh_token'];
+        }
+        if (refreshToken == null && rawData['tokens'] != null) {
+          refreshToken = rawData['tokens']['refresh'] ?? rawData['tokens']['refresh_token'];
+        }
 
         // Check if API returned tokens
         if (accessToken != null) {
@@ -96,7 +126,11 @@ class OtpVerificationController extends GetxController {
 
           await AuthService.saveLoginStatus(true);
           
-          Get.offAllNamed(AppRoutes.individualTeam);
+          if (nextRoute == AppRoutes.weLoggedYou || purpose == 'LOGIN') {
+            Get.offAllNamed(AppRoutes.weLoggedYou);
+          } else {
+            Get.offAllNamed(nextRoute);
+          }
         } else {
           // Navigate based on next_step from the backend (Login Flow)
           if (nextStep == 'SUBMIT_PASSWORD') {
@@ -129,7 +163,12 @@ class OtpVerificationController extends GetxController {
     isResending.value = true;
 
     try {
-      final result = await _apiService.sendOtp(email: email, purpose: purpose);
+      Map<String, dynamic> result;
+      if (purpose == 'TROUBLE_LOGIN') {
+        result = await _troubleLoginService.sendOtp(email: email);
+      } else {
+        result = await _apiService.sendOtp(email: email, purpose: purpose);
+      }
 
       if (result['success'] == true) {
         otp.value = '';

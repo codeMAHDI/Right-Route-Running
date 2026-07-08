@@ -1,6 +1,6 @@
 import 'package:right_routes/features/auth/domain/entities/auth_result.dart';
 
-
+// device
 
 abstract class AuthRepository {
   Future<AuthResult> checkDeviceInfo(Map<String, dynamic> deviceInfo);

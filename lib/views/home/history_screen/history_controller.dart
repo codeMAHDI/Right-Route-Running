@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:right_routes/core/routes/all_routes.dart';
 import 'package:right_routes/utils/colors.dart';
 import 'package:right_routes/core/constants/services/api_client.dart';
-import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
+import 'package:right_routes/core/constants/api_config/home_api_constant/home_api_constant.dart';
 import 'package:dio/dio.dart' as dio;
 
 /// ---------------------------------------------------------------------------

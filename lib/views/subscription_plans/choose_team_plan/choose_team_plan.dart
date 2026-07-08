@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import 'package:right_routes/core/routes/all_routes.dart';
 import 'package:right_routes/utils/colors.dart';
 import 'package:right_routes/core/constants/services/api_client.dart';
-import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
+import 'package:right_routes/core/constants/api_config/home_api_constant/home_api_constant.dart';
 import '../../../global_widgets/button_reusable_short_width.dart';
 import '../../../utils/assets_manager.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,7 +15,7 @@ import 'package:dio/dio.dart' as dio;
 import 'dart:convert';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:right_routes/core/constants/services/api_client.dart';
-import 'package:right_routes/views/home/home_api_constant/home_api_constant.dart';
+import 'package:right_routes/core/constants/api_config/home_api_constant/home_api_constant.dart';
 import '../subscription_model/subscription_model.dart';
 
 class ChooseTeamPlanController extends GetxController {
