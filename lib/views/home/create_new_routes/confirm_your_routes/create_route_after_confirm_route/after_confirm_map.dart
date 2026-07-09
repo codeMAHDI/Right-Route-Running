@@ -573,7 +573,7 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
     }
 
     double radius = _routeDistanceMeters / 2.0;
-    if (radius < 200.0) radius = 200.0;
+    if (radius < 30.0) radius = 30.0;
 
     if (radius >= 1000) {
       _geofenceText = 'Radius: ${(radius / 1000).toStringAsFixed(1)}km';
