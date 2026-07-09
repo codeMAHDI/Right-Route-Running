@@ -66,13 +66,15 @@ class RRRightArrowTile extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              title,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: context.sp(19),
-                fontFamily: 'Lato',
-                fontWeight: fontWeight,
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: context.sp(19),
+                  fontFamily: 'Lato',
+                  fontWeight: fontWeight,
+                ),
               ),
             ),
             Icon(Icons.arrow_forward_ios,
