@@ -248,7 +248,8 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
     try {
       await mapController!.clearSymbols();
       await mapController!.clearLines();
-      await mapController!.clearFills();
+      await mapController!.removeLayer("geofence_fill");
+      await mapController!.removeSource("geofence_source");
     } catch (e) {
       debugPrint('Error clearing map: $e');
     }
@@ -256,8 +257,6 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
     _startSymbol = null;
     _endSymbol = null;
     _routeLine = null;
-    _startGeofenceFill = null;
-    _endGeofenceFill = null;
 
     // 3. Draw Geofence (Bottom Layer)
     if (startCoords != null && endCoords != null) {
@@ -421,15 +420,14 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
     try {
       await mapController!.clearSymbols();
       await mapController!.clearLines();
-      await mapController!.clearFills();
+      await mapController!.removeLayer("geofence_fill");
+      await mapController!.removeSource("geofence_source");
     } catch (e) {
       debugPrint('Error clearing map: $e');
     }
     _startSymbol = null;
     _endSymbol = null;
     _routeLine = null;
-    _startGeofenceFill = null;
-    _endGeofenceFill = null;
     _geofenceText = '';
     _ctrl.startLat.value = '';
     _ctrl.startLng.value = '';
@@ -452,7 +450,7 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
   ) async {
     if (eventType == DragEventType.start && annotation is Symbol) {
       await mapController!.updateSymbol(
-          annotation, const SymbolOptions(iconOffset: Offset(0, -80)));
+          annotation, const SymbolOptions(iconSize: 2.5, iconOffset: Offset(0, 0)));
       return;
     }
 
@@ -460,7 +458,7 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
 
     if (annotation is Symbol) {
       await mapController!.updateSymbol(
-          annotation, const SymbolOptions(iconOffset: Offset(0, 0)));
+          annotation, const SymbolOptions(iconSize: 1.0, iconOffset: Offset(0, 0)));
     }
 
     final LatLng newCoords = current;
@@ -567,13 +565,11 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
   Future<void> _drawGeofences(LatLng start, LatLng end) async {
     if (mapController == null) return;
 
-    if (_startGeofenceFill != null) {
-      await mapController!.removeFill(_startGeofenceFill!);
-      _startGeofenceFill = null;
-    }
-    if (_endGeofenceFill != null) {
-      await mapController!.removeFill(_endGeofenceFill!);
-      _endGeofenceFill = null;
+    try {
+      await mapController!.removeLayer("geofence_fill");
+      await mapController!.removeSource("geofence_source");
+    } catch (e) {
+      // Ignored if they don't exist yet
     }
 
     double radius = _routeDistanceMeters / 2.0;
@@ -591,12 +587,25 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
 
     final polygon = _generateCircleGeometry(midpoint, radius);
 
-    _startGeofenceFill = await mapController!.addFill(
-      FillOptions(
-        geometry: [polygon],
+    final geojson = {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          polygon.map((latlng) => [latlng.longitude, latlng.latitude]).toList()
+        ]
+      }
+    };
+
+    await mapController!.addGeoJsonSource("geofence_source", geojson);
+    await mapController!.addFillLayer(
+      "geofence_source",
+      "geofence_fill",
+      const FillLayerProperties(
         fillColor: '#4285F4',
         fillOpacity: 0.2,
       ),
+      enableInteraction: false,
     );
     if (mounted) setState(() {});
   }
