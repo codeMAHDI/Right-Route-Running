@@ -40,7 +40,11 @@ class HistoryController extends GetxController {
         final data = response.data;
         if (data['success'] == true && data['data'] != null) {
           final List list = data['data'];
-          routes.value = list.map((e) => RouteItem.fromJson(e)).toList();
+          routes.value = list
+              .map((e) => RouteItem.fromJson(e))
+              .toList()
+              .reversed
+              .toList();
         }
       } else {
         Get.snackbar(
