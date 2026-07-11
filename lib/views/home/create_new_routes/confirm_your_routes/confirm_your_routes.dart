@@ -35,8 +35,7 @@ class _C {
 }
 
 class EditConfirmStartYourRoute extends StatelessWidget {
-  final bool isFullScreen;
-  EditConfirmStartYourRoute({super.key, this.isFullScreen = false});
+  EditConfirmStartYourRoute({super.key});
 
   final ConfirmRouteController controller = Get.put(ConfirmRouteController());
   final HomeController homeCtrl = Get.isRegistered<HomeController>()
@@ -45,13 +44,6 @@ class EditConfirmStartYourRoute extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isFullScreen) {
-      return Scaffold(
-        backgroundColor: Colors.black,
-        body: _buildMapSection(context, height: double.infinity),
-      );
-    }
-
     final bool isLandscape = context.landscape;
 
     return GestureDetector(
@@ -415,16 +407,21 @@ class EditConfirmStartYourRoute extends StatelessWidget {
             right: context.w(10),
             child: InkWell(
               onTap: () async {
-                if (isFullScreen) {
-                  Get.back();
-                } else {
-                  final originalController = controller.mapController;
-                  await Get.to(
-                    () => EditConfirmStartYourRoute(isFullScreen: true),
-                  );
-                  controller.mapController = originalController;
-                  await controller.onStyleLoaded();
-                }
+                final originalController = controller.mapController;
+                final currentCam = controller.mapController?.cameraPosition;
+                
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => FullScreenMap(
+                      controller: controller,
+                      initialCameraPosition: currentCam,
+                    ),
+                  ),
+                );
+                
+                controller.mapController = originalController;
+                await controller.onStyleLoaded();
               },
               child: Container(
                 padding: EdgeInsets.all(context.r(8)),
@@ -439,7 +436,7 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                   ],
                 ),
                 child: Icon(
-                  isFullScreen ? Icons.fullscreen_exit : Icons.fullscreen,
+                  Icons.fullscreen,
                   color: Colors.black87,
                   size: context.sp(26),
                 ),
@@ -533,17 +530,7 @@ class EditConfirmStartYourRoute extends StatelessWidget {
               ),
             );
           }),
-          Positioned(
-            right: context.w(10),
-            top: context.h(10),
-            child: Column(
-              children: [
-                _zoomBtn(context, Icons.add, controller.zoomIn),
-                SizedBox(height: context.h(8)),
-                _zoomBtn(context, Icons.remove, controller.zoomOut),
-              ],
-            ),
-          ),
+
         ],
       ),
     );
@@ -1123,4 +1110,124 @@ void showWaypointsInfoDialog(BuildContext context) {
       'Tap Update to refresh your route before clicking GO.',
     ],
   );
+}
+
+class FullScreenMap extends StatelessWidget {
+  final ConfirmRouteController controller;
+  final CameraPosition? initialCameraPosition;
+
+  const FullScreenMap({
+    super.key,
+    required this.controller,
+    this.initialCameraPosition,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Stack(
+            children: [
+              MapLibreMap(
+                styleString: _kMapStyle,
+                initialCameraPosition: initialCameraPosition ??
+                    CameraPosition(
+                      target: controller.currentLocation,
+                      zoom: 11.0,
+                    ),
+                onMapCreated: controller.onMapCreated,
+                onStyleLoadedCallback: controller.onStyleLoaded,
+                onCameraMove: controller.onCameraMove,
+                onMapClick: (point, latLng) => controller.onMapClick(latLng),
+                onMapLongClick: (point, latLng) =>
+                    controller.onMapLongClick(latLng),
+                gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+                  Factory<OneSequenceGestureRecognizer>(
+                    () => EagerGestureRecognizer(),
+                  ),
+                },
+                myLocationEnabled: true,
+                myLocationTrackingMode: MyLocationTrackingMode.none,
+                compassEnabled: true,
+                rotateGesturesEnabled: true,
+                scrollGesturesEnabled: true,
+                tiltGesturesEnabled: true,
+                zoomGesturesEnabled: true,
+                doubleClickZoomEnabled: false,
+                minMaxZoomPreference: const MinMaxZoomPreference(1, 20),
+              ),
+              Positioned(
+                top: context.h(10),
+                right: context.w(10),
+                child: InkWell(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    padding: EdgeInsets.all(context.r(8)),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(context.r(4)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 4,
+                        )
+                      ],
+                    ),
+                    child: Icon(
+                      Icons.fullscreen_exit,
+                      color: Colors.black87,
+                      size: context.sp(26),
+                    ),
+                  ),
+                ),
+              ),
+              Obx(() {
+                if (!controller.isRouteLoading.value) {
+                  return const SizedBox.shrink();
+                }
+                return Positioned(
+                  bottom: context.h(10),
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: context.w(14), vertical: context.h(7)),
+                      decoration: BoxDecoration(
+                        color: AppColors.black.withValues(alpha: 0.54),
+                        borderRadius: BorderRadius.circular(context.r(20)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: context.w(14),
+                            height: context.h(14),
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: AppColors.orange),
+                          ),
+                          SizedBox(width: context.w(8)),
+                          Text(
+                            'Calculating route…',
+                            style: TextStyle(
+                                color: AppColors.white,
+                                fontSize: context.sp(12),
+                                fontFamily: 'Lato'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
