@@ -402,32 +402,42 @@ class ConfirmRouteController extends GetxController {
               textOffset: isStartOrEnd ? null : const Offset(0, 0.6),
             ));
 
-        final address =
-            await _reverseGeocode(current.latitude, current.longitude);
-        if (wpIndex < permit.waypoints.length) {
-          permit.waypoints[wpIndex] = address;
-          permit.waypoints.refresh();
-        }
-        if (wpIndex < permit.waypointControllers.length) {
-          permit.waypointControllers[wpIndex].text = address;
-        }
+        // 1. Immediately refresh the map with the new positions (draws polyline, fits map, etc.)
+        final refreshFuture = _refreshMap();
 
-        // Auto-update to server
-        if (currentRouteId != null && permit.permitId != 'new') {
-          final wId = permit.waypointIds[wpIndex];
-          if (wId != null) {
-            final url = Uri.parse(
-                '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/${permit.permitId}/waypoint/$wId/');
-            final formData = dio.FormData.fromMap({
-              'latitude': current.latitude.toString(),
-              'longitude': current.longitude.toString(),
-              'name': address,
-            });
-            await ApiClient.sendMultipartRequest(url, data: formData, method: 'PATCH');
+        // 2. Offload geocoding and server PATCH to background so it doesn't block UI thread/map snapping
+        Future.microtask(() async {
+          final address =
+              await _reverseGeocode(current.latitude, current.longitude);
+          if (wpIndex < permit.waypoints.length) {
+            permit.waypoints[wpIndex] = address;
+            permit.waypoints.refresh();
           }
-        }
+          if (wpIndex < permit.waypointControllers.length) {
+            permit.waypointControllers[wpIndex].text = address;
+          }
 
-        await _refreshMap();
+          // Auto-update to server
+          if (currentRouteId != null && permit.permitId != 'new') {
+            final wId = permit.waypointIds[wpIndex];
+            if (wId != null) {
+              final url = Uri.parse(
+                  '${HomeApiConstant.baseUrl}/route/$currentRouteId/permit/${permit.permitId}/waypoint/$wId/');
+              final formData = dio.FormData.fromMap({
+                'latitude': current.latitude.toString(),
+                'longitude': current.longitude.toString(),
+                'name': address,
+              });
+              try {
+                await ApiClient.sendMultipartRequest(url, data: formData, method: 'PATCH');
+              } catch (e) {
+                debugPrint('❌ Failed to update waypoint on server: $e');
+              }
+            }
+          }
+        });
+
+        await refreshFuture;
       }
     });
   }

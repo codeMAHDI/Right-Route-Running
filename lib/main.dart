@@ -58,7 +58,6 @@ Future<void> main() async {
   String initialRoute;
 
   if (isLoggedIn && token != null && token.isNotEmpty) {
-    // Already fully logged in with valid token → go to home
     print('✅ Valid token found - Auto login to Home');
     initialRoute = AppRoutes.homeScreen;
   } else if (isTouchIDEnabled &&
@@ -66,8 +65,7 @@ Future<void> main() async {
       userEmail.isNotEmpty &&
       savedPassword != null &&
       savedPassword.isNotEmpty) {
-    // Touch ID enabled + saved credentials → go to login screen
-    // The LoginController will auto-trigger biometric on init
+
     print('👆 Touch ID enabled - Going to Login screen for biometric');
     initialRoute = AppRoutes.loginAccount;
   } else {
@@ -94,8 +92,6 @@ class MyApp extends StatelessWidget {
       splitScreenMode: true,
       builder: (context, child) {
         return MediaQuery(
-          // 🔥 System font size clamp — user phone er text size jotoi boro koruk
-          // app er text 15% er beshi boro hobe na
           data: MediaQuery.of(context).copyWith(
             textScaler: MediaQuery.of(context).textScaler.clamp(
                   minScaleFactor: 0.9,

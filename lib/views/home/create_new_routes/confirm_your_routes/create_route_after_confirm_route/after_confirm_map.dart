@@ -26,9 +26,6 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
   Symbol? _startSymbol;
   Symbol? _endSymbol;
   Line? _routeLine;
-  Fill? _startGeofenceFill;
-  Fill? _endGeofenceFill;
-  String _geofenceText = '';
   double _routeDistanceMeters = 0.0;
   int _pickingState = 0; // 0=Start, 1=End, 2=Done
 
@@ -145,35 +142,6 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
                 ),
               ),
             ),
-          if (_pickingState == 2 && _geofenceText.isNotEmpty)
-            Positioned(
-              top: 10.h,
-              left: 10.w,
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20.r),
-                  boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
-                  border: Border.all(color: const Color(0xFF4285F4), width: 1.5),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.shield, color: Color(0xFF4285F4), size: 16),
-                    SizedBox(width: 6.w),
-                    Text(
-                      _geofenceText,
-                      style: const TextStyle(
-                        color: Color(0xFF4285F4),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           Positioned(
             top: 10.h,
             right: 10.w,
@@ -244,65 +212,137 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
       routeGeometry = await _fetchOsrmRoute([startCoords, endCoords]);
     }
 
-    // 2. Clear Map AFTER network request
-    try {
-      await mapController!.clearSymbols();
-      await mapController!.clearLines();
-      await mapController!.removeLayer("geofence_fill");
-      await mapController!.removeSource("geofence_source");
-    } catch (e) {
-      debugPrint('Error clearing map: $e');
-    }
-    
-    _startSymbol = null;
-    _endSymbol = null;
-    _routeLine = null;
-
-    // 3. Draw Geofence (Bottom Layer)
-    if (startCoords != null && endCoords != null) {
-      await _drawGeofences(startCoords, endCoords);
-    }
-
-    // 2. Draw Route Line (Middle Layer)
-    if (routeGeometry != null) {
-      _routeLine = await mapController!.addLine(
-        LineOptions(
-          geometry: routeGeometry,
-          lineColor: '#F58842',
-          lineWidth: 5.0,
-          lineOpacity: 0.9,
-          lineJoin: 'round',
-        ),
-      );
-    }
-
-    // 3. Draw Symbols (Top Layer - allows dragging)
-    if (startCoords != null) {
-      _startSymbol = await mapController!.addSymbol(
-        SymbolOptions(
-          geometry: startCoords,
-          iconImage: 'start-icon',
-          iconSize: 1.0,
-          iconAnchor: 'center',
-          draggable: true,
-        ),
-      );
-    }
-
-    if (endCoords != null) {
-      _endSymbol = await mapController!.addSymbol(
-        SymbolOptions(
-          geometry: endCoords,
-          iconImage: 'end-icon',
-          iconSize: 1.0,
-          iconAnchor: 'center',
-          draggable: true,
-        ),
-      );
-      
-      if (startCoords != null) {
-        await _fitBounds([startCoords, endCoords]);
+    // 2. Sync Start Symbol
+    if (startCoords == null) {
+      if (_startSymbol != null) {
+        try {
+          await mapController!.removeSymbol(_startSymbol!);
+        } catch (_) {}
+        _startSymbol = null;
       }
+    } else {
+      if (_startSymbol != null) {
+        try {
+          await mapController!.updateSymbol(
+            _startSymbol!,
+            SymbolOptions(geometry: startCoords),
+          );
+        } catch (_) {
+          try {
+            _startSymbol = await mapController!.addSymbol(
+              SymbolOptions(
+                geometry: startCoords,
+                iconImage: 'start-icon',
+                iconSize: 1.0,
+                iconAnchor: 'center',
+                draggable: true,
+              ),
+            );
+          } catch (_) {}
+        }
+      } else {
+        try {
+          _startSymbol = await mapController!.addSymbol(
+            SymbolOptions(
+              geometry: startCoords,
+              iconImage: 'start-icon',
+              iconSize: 1.0,
+              iconAnchor: 'center',
+              draggable: true,
+            ),
+          );
+        } catch (_) {}
+      }
+    }
+
+    // 3. Sync End Symbol
+    if (endCoords == null) {
+      if (_endSymbol != null) {
+        try {
+          await mapController!.removeSymbol(_endSymbol!);
+        } catch (_) {}
+        _endSymbol = null;
+      }
+    } else {
+      if (_endSymbol != null) {
+        try {
+          await mapController!.updateSymbol(
+            _endSymbol!,
+            SymbolOptions(geometry: endCoords),
+          );
+        } catch (_) {
+          try {
+            _endSymbol = await mapController!.addSymbol(
+              SymbolOptions(
+                geometry: endCoords,
+                iconImage: 'end-icon',
+                iconSize: 1.0,
+                iconAnchor: 'center',
+                draggable: true,
+              ),
+            );
+          } catch (_) {}
+        }
+      } else {
+        try {
+          _endSymbol = await mapController!.addSymbol(
+            SymbolOptions(
+              geometry: endCoords,
+              iconImage: 'end-icon',
+              iconSize: 1.0,
+              iconAnchor: 'center',
+              draggable: true,
+            ),
+          );
+        } catch (_) {}
+      }
+    }
+
+    // 4. Sync Route Line
+    if (routeGeometry == null) {
+      if (_routeLine != null) {
+        try {
+          await mapController!.removeLine(_routeLine!);
+        } catch (_) {}
+        _routeLine = null;
+      }
+    } else {
+      if (_routeLine != null) {
+        try {
+          await mapController!.updateLine(
+            _routeLine!,
+            LineOptions(geometry: routeGeometry),
+          );
+        } catch (_) {
+          try {
+            _routeLine = await mapController!.addLine(
+              LineOptions(
+                geometry: routeGeometry,
+                lineColor: '#F58842',
+                lineWidth: 5.0,
+                lineOpacity: 0.9,
+                lineJoin: 'round',
+              ),
+            );
+          } catch (_) {}
+        }
+      } else {
+        try {
+          _routeLine = await mapController!.addLine(
+            LineOptions(
+              geometry: routeGeometry,
+              lineColor: '#F58842',
+              lineWidth: 5.0,
+              lineOpacity: 0.9,
+              lineJoin: 'round',
+            ),
+          );
+        } catch (_) {}
+      }
+    }
+
+    if (startCoords != null && endCoords != null) {
+      await _fitBounds([startCoords, endCoords]);
     } else if (startCoords != null) {
       await mapController!.animateCamera(
         CameraUpdate.newCameraPosition(
@@ -420,15 +460,12 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
     try {
       await mapController!.clearSymbols();
       await mapController!.clearLines();
-      await mapController!.removeLayer("geofence_fill");
-      await mapController!.removeSource("geofence_source");
     } catch (e) {
       debugPrint('Error clearing map: $e');
     }
     _startSymbol = null;
     _endSymbol = null;
     _routeLine = null;
-    _geofenceText = '';
     _ctrl.startLat.value = '';
     _ctrl.startLng.value = '';
     _ctrl.startLocation.value = '';
@@ -462,34 +499,45 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
     }
 
     final LatLng newCoords = current;
-    String locationName = 'Unknown Location';
-    try {
-      List<Placemark> placemarks = await placemarkFromCoordinates(
-          newCoords.latitude, newCoords.longitude);
-      if (placemarks.isNotEmpty) {
-        Placemark place = placemarks.first;
-        locationName = place.locality ??
-            place.subAdministrativeArea ??
-            place.administrativeArea ??
-            place.country ??
-            'Unknown Location';
-      }
-    } catch (e) {
-      debugPrint('Geocoding error: $e');
-    }
 
+    // 1. Immediately update coordinates to sync map route line
     if (_startSymbol != null && id == _startSymbol!.id) {
       _ctrl.startLat.value = newCoords.latitude.toString();
       _ctrl.startLng.value = newCoords.longitude.toString();
-      _ctrl.startLocation.value = locationName;
     } else if (_endSymbol != null && id == _endSymbol!.id) {
       _ctrl.endLat.value = newCoords.latitude.toString();
       _ctrl.endLng.value = newCoords.longitude.toString();
-      _ctrl.endLocation.value = locationName;
     }
 
-    // Trigger full redraw so lines and geofences recalculate perfectly
-    await _syncMarkersFromController();
+    // Trigger map redraw immediately (OSRM fetch + updates symbols/lines in-place)
+    final syncFuture = _syncMarkersFromController();
+
+    // 2. Fetch the geocoded address asynchronously in the background so it doesn't block responsiveness
+    Future.microtask(() async {
+      String locationName = 'Unknown Location';
+      try {
+        List<Placemark> placemarks = await placemarkFromCoordinates(
+            newCoords.latitude, newCoords.longitude);
+        if (placemarks.isNotEmpty) {
+          Placemark place = placemarks.first;
+          locationName = place.locality ??
+              place.subAdministrativeArea ??
+              place.administrativeArea ??
+              place.country ??
+              'Unknown Location';
+        }
+      } catch (e) {
+        debugPrint('Geocoding error: $e');
+      }
+
+      if (_startSymbol != null && id == _startSymbol!.id) {
+        _ctrl.startLocation.value = locationName;
+      } else if (_endSymbol != null && id == _endSymbol!.id) {
+        _ctrl.endLocation.value = locationName;
+      }
+    });
+
+    await syncFuture;
   }
 
   Future<void> _fitBounds(List<LatLng> points) async {
@@ -562,71 +610,4 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
     return List.from(points);
   }
 
-  Future<void> _drawGeofences(LatLng start, LatLng end) async {
-    if (mapController == null) return;
-
-    try {
-      await mapController!.removeLayer("geofence_fill");
-      await mapController!.removeSource("geofence_source");
-    } catch (e) {
-      // Ignored if they don't exist yet
-    }
-
-    double radius = _routeDistanceMeters / 2.0;
-    if (radius < 30.0) radius = 30.0;
-
-    if (radius >= 1000) {
-      _geofenceText = 'Radius: ${(radius / 1000).toStringAsFixed(1)}km';
-    } else {
-      _geofenceText = 'Radius: ${radius.toStringAsFixed(0)}m';
-    }
-
-    double midLat = (start.latitude + end.latitude) / 2.0;
-    double midLng = (start.longitude + end.longitude) / 2.0;
-    LatLng midpoint = LatLng(midLat, midLng);
-
-    final polygon = _generateCircleGeometry(midpoint, radius);
-
-    final geojson = {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          polygon.map((latlng) => [latlng.longitude, latlng.latitude]).toList()
-        ]
-      }
-    };
-
-    await mapController!.addGeoJsonSource("geofence_source", geojson);
-    await mapController!.addFillLayer(
-      "geofence_source",
-      "geofence_fill",
-      const FillLayerProperties(
-        fillColor: '#4285F4',
-        fillOpacity: 0.2,
-      ),
-      enableInteraction: false,
-    );
-    if (mounted) setState(() {});
-  }
-
-  List<LatLng> _generateCircleGeometry(LatLng center, double radiusInMeters, {int points = 64}) {
-    final List<LatLng> coords = [];
-    const double earthRadius = 6378137.0;
-    final double latA = center.latitude * pi / 180.0;
-    final double lonA = center.longitude * pi / 180.0;
-    final double d = radiusInMeters / earthRadius;
-
-    for (int i = 0; i < points; i++) {
-      final double bearing = i * 360 / points;
-      final double bearingRad = bearing * pi / 180.0;
-
-      final double latB = asin(sin(latA) * cos(d) + cos(latA) * sin(d) * cos(bearingRad));
-      final double lonB = lonA + atan2(sin(bearingRad) * sin(d) * cos(latA), cos(d) - sin(latA) * sin(latB));
-
-      coords.add(LatLng(latB * 180.0 / pi, lonB * 180.0 / pi));
-    }
-    coords.add(coords.first);
-    return coords;
-  }
 }

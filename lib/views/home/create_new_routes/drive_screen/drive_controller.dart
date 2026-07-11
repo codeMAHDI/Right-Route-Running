@@ -557,96 +557,122 @@ class DriveController extends GetxController
 
   Future<void> drawRoute() async {
     if (mapController == null) return;
+    if (waypointPositions.isEmpty) return;
 
-    final List<LatLng> allPoints = [
-      if (_hasRealGPS) LatLng(vehicleLat.value, vehicleLng.value),
-      ...waypointPositions,
-    ];
+    // Helper function to clean points list
+    List<LatLng> getCleanPoints(List<LatLng> points) {
+      final List<LatLng> clean = [];
+      for (final p in points) {
+        if (p.latitude == 0.0 && p.longitude == 0.0) continue;
 
-    final List<LatLng> cleanPoints = [];
-    for (final p in allPoints) {
-      if (p.latitude == 0.0 && p.longitude == 0.0) continue;
-
-      if (cleanPoints.isEmpty) {
-        cleanPoints.add(p);
-      } else {
-        final last = cleanPoints.last;
-        final double dist = Geolocator.distanceBetween(
-          last.latitude,
-          last.longitude,
-          p.latitude,
-          p.longitude,
-        );
-        if (dist >= 2.0) {
-          cleanPoints.add(p);
+        if (clean.isEmpty) {
+          clean.add(p);
+        } else {
+          final last = clean.last;
+          final double dist = Geolocator.distanceBetween(
+            last.latitude,
+            last.longitude,
+            p.latitude,
+            p.longitude,
+          );
+          if (dist >= 2.0) {
+            clean.add(p);
+          }
         }
       }
+      return clean;
     }
 
-    if (cleanPoints.length < 2) return;
+    Future<List<LatLng>?> fetchOSRMRoute(List<LatLng> points) async {
+      if (points.length < 2) return null;
+      try {
+        final coords = points.map((p) => '${p.longitude},${p.latitude}').join(';');
+        final res = await http.get(
+          Uri.parse('https://router.project-osrm.org/route/v1/driving/$coords?overview=full&geometries=geojson'),
+          headers: {'User-Agent': 'RightRoutes/1.0'},
+        ).timeout(const Duration(seconds: 15));
 
+        if (res.statusCode == 200) {
+          final data = json.decode(res.body);
+          if (data['routes']?.isNotEmpty == true) {
+            final route = data['routes'][0];
+            final coordsList = route['geometry']['coordinates'] as List;
+            return coordsList
+                .map<LatLng>((c) => LatLng(
+                      (c[1] as num).toDouble(),
+                      (c[0] as num).toDouble(),
+                    ))
+                .toList();
+          }
+        } else {
+          debugPrint('OSRM fetch returned status: ${res.statusCode}');
+        }
+      } catch (e) {
+        debugPrint('OSRM fetch error: $e');
+      }
+      return null;
+    }
+
+    List<LatLng>? routeGeometry;
+
+    // 1. Try routing including the current GPS location
+    if (_hasRealGPS) {
+      final pointsWithGPS = getCleanPoints([
+        LatLng(vehicleLat.value, vehicleLng.value),
+        ...waypointPositions,
+      ]);
+      routeGeometry = await fetchOSRMRoute(pointsWithGPS);
+    }
+
+    // 2. If including GPS failed or was skipped, try routing only the waypoints
+    final cleanWaypoints = getCleanPoints(waypointPositions);
+    routeGeometry ??= await fetchOSRMRoute(cleanWaypoints);
+
+    // Clear old line
     if (_routeLine != null) {
       try {
         await mapController!.removeLine(_routeLine!);
       } catch (e) {
-        debugPrint('Error: $e');
+        debugPrint('Error removing old line: $e');
       }
       _routeLine = null;
     }
 
-    try {
-      final coords =
-          cleanPoints.map((p) => '${p.longitude},${p.latitude}').join(';');
-
-      final res = await http
-          .get(
-            Uri.parse(
-                'https://router.project-osrm.org/route/v1/driving/$coords?overview=full&geometries=geojson'),
-          )
-          .timeout(const Duration(seconds: 15));
-
-      if (res.statusCode == 200) {
-        final data = json.decode(res.body);
-        if (data['routes']?.isNotEmpty == true) {
-          final route = data['routes'][0];
-          final coordsList = route['geometry']['coordinates'] as List;
-          final line =
-              coordsList.map<LatLng>((c) => LatLng(c[1], c[0])).toList();
-
-          _routeLine = await mapController!.addLine(LineOptions(
-            geometry: line,
-            lineColor: '#F28546',
-            lineWidth: 8.0,
-            lineOpacity: 0.9,
-            lineJoin: 'round',
-          ));
-
-          _simulatedPath = line;
-          if (_simulationTimer == null && _isSimulating) {
-            _startSimulation();
-          }
-          return;
+    // Draw the final route line
+    if (routeGeometry != null) {
+      try {
+        _routeLine = await mapController!.addLine(LineOptions(
+          geometry: routeGeometry,
+          lineColor: '#F28546',
+          lineWidth: 8.0,
+          lineOpacity: 0.9,
+          lineJoin: 'round',
+        ));
+        _simulatedPath = routeGeometry;
+        if (_simulationTimer == null && _isSimulating) {
+          _startSimulation();
         }
+        return;
+      } catch (e) {
+        debugPrint('Error adding OSRM line: $e');
       }
-    } catch (e) {
-      debugPrint('Error: $e');
     }
 
+    // Fallback: draw straight lines between waypoints
     try {
       _routeLine = await mapController!.addLine(LineOptions(
-        geometry: cleanPoints,
+        geometry: cleanWaypoints,
         lineColor: '#F28546',
         lineWidth: 8.0,
         lineOpacity: 0.9,
         lineJoin: 'round',
       ));
-
-      _simulatedPath = cleanPoints;
+      _simulatedPath = cleanWaypoints;
       if (_simulationTimer == null && _isSimulating) {
         _startSimulation();
       }
     } catch (e) {
-      debugPrint('Error: $e');
+      debugPrint('Error adding fallback line: $e');
     }
   }
 

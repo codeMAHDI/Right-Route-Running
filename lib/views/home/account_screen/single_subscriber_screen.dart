@@ -311,9 +311,11 @@ class SingleSubscriberScreen extends StatelessWidget {
                     ),
                   ),
                 )),
-            RRRightArrowTile(
-              title: "",
-              onTap: () => Get.toNamed(AppRoutes.changePassword),
+            Expanded(
+              child: RRRightArrowTile(
+                title: "",
+                onTap: () => Get.toNamed(AppRoutes.changePassword),
+              ),
             ),
           ],
         ),

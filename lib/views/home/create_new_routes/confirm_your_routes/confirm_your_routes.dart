@@ -35,7 +35,8 @@ class _C {
 }
 
 class EditConfirmStartYourRoute extends StatelessWidget {
-  EditConfirmStartYourRoute({super.key});
+  final bool isFullScreen;
+  EditConfirmStartYourRoute({super.key, this.isFullScreen = false});
 
   final ConfirmRouteController controller = Get.put(ConfirmRouteController());
   final HomeController homeCtrl = Get.isRegistered<HomeController>()
@@ -44,6 +45,13 @@ class EditConfirmStartYourRoute extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isFullScreen) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: _buildMapSection(context, height: double.infinity),
+      );
+    }
+
     final bool isLandscape = context.landscape;
 
     return GestureDetector(
@@ -401,6 +409,42 @@ class EditConfirmStartYourRoute extends StatelessWidget {
             zoomGesturesEnabled: true,
             doubleClickZoomEnabled: false,
             minMaxZoomPreference: const MinMaxZoomPreference(1, 20),
+          ),
+          Positioned(
+            top: context.h(10),
+            right: context.w(10),
+            child: InkWell(
+              onTap: () async {
+                if (isFullScreen) {
+                  Get.back();
+                } else {
+                  final originalController = controller.mapController;
+                  await Get.to(
+                    () => EditConfirmStartYourRoute(isFullScreen: true),
+                  );
+                  controller.mapController = originalController;
+                  await controller.onStyleLoaded();
+                }
+              },
+              child: Container(
+                padding: EdgeInsets.all(context.r(8)),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(context.r(4)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 4,
+                    )
+                  ],
+                ),
+                child: Icon(
+                  isFullScreen ? Icons.fullscreen_exit : Icons.fullscreen,
+                  color: Colors.black87,
+                  size: context.sp(26),
+                ),
+              ),
+            ),
           ),
           Obx(() {
             if (!controller.isRouteLoading.value)
