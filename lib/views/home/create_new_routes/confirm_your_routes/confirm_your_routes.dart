@@ -1028,6 +1028,8 @@ class _EditConfirmStartYourRouteState extends State<EditConfirmStartYourRoute> {
                         onResult: (val) {
                           spokenText.value = baseText + val.recognizedWords;
                         },
+                        listenFor: const Duration(seconds: 30),
+                        pauseFor: const Duration(seconds: 3),
                       );
                     } else {
                       Get.snackbar('Error', 'Microphone permission denied',
