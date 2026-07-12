@@ -637,6 +637,12 @@ class _HomescreenState extends State<Homescreen> {
                         },
                         onError: (errorNotification) {
                           isListening.value = false;
+                          if (errorNotification.errorMsg != 'error_no_match') {
+                            Get.snackbar('Speech Error', errorNotification.errorMsg,
+                                backgroundColor: Colors.orange,
+                                colorText: Colors.white,
+                                duration: const Duration(seconds: 2));
+                          }
                         },
                       );
                     } catch (e) {
