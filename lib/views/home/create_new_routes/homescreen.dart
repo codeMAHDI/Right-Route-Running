@@ -659,9 +659,6 @@ class _HomescreenState extends State<Homescreen> {
                         onResult: (val) {
                           spokenText.value = baseText + val.recognizedWords;
                         },
-                        listenMode: stt.ListenMode.dictation,
-                        pauseFor: const Duration(minutes: 60),
-                        listenFor: const Duration(minutes: 60),
                       );
                     } else {
                       Get.snackbar('Error', 'Microphone permission denied',
