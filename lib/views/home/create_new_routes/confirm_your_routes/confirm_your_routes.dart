@@ -150,15 +150,9 @@ class _EditConfirmStartYourRouteState extends State<EditConfirmStartYourRoute> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // LANDSCAPE LAYOUT (mirrors home_screen.dart's split layout —
-  // left column scrolls, right column is the map filling full height)
-  // ─────────────────────────────────────────────────────────────
+
   Widget _buildLandscapeLayout(BuildContext context) {
     final double padding = context.s(12);
-    // Subtract BOTH top and bottom safe-area padding (home indicator /
-    // navbar inset), otherwise the map gets pushed flush against the
-    // bottom edge with no breathing room.
     final double availableHeight = MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom -
@@ -171,7 +165,6 @@ class _EditConfirmStartYourRouteState extends State<EditConfirmStartYourRoute> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── LEFT COLUMN ──────────────────────────────────────
             SizedBox(
               width: MediaQuery.of(context).size.width * 0.42,
               child: RefreshIndicator(

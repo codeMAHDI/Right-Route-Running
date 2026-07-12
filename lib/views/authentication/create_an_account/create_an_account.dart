@@ -1,4 +1,3 @@
-// create_an_account.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_svg/svg.dart';
@@ -11,17 +10,6 @@ import '../../../global_widgets/custom_troggle_button.dart';
 import 'package:right_routes/views/authentication/create_an_account/email_edit_widgets.dart';
 import '../../../utils/assets_manager.dart';
 import 'package:right_routes/controllers/auth/create_password_controller.dart';
-
-// ============================================================
-// RESPONSIVE RULES (context-based, see responsive_ext.dart)
-// ============================================================
-// context.w(n)   → horizontal dimension (width, horizontal padding/margin)
-// context.h(n)   → vertical dimension (height, vertical padding/margin)
-// context.sp(n)  → font size ONLY
-// context.r(n)   → border radius ONLY
-// ❌ NEVER use context.h on lineHeight inside TextStyle — it's a multiplier
-// ❌ NEVER use raw numbers for spacing — always context.w / context.h
-// ============================================================
 
 class CreateAnAccount extends StatelessWidget {
   CreateAnAccount({super.key});
@@ -493,7 +481,6 @@ class CreateAnAccount extends StatelessWidget {
 
   Widget _buildContinueButton(BuildContext context) {
     final isEnabled = controller.isFormValid;
-
     return CustomButton(
       text: controller.isLoading.value ? 'LOADING...' : 'AGREE & CONTINUE',
       width: double.infinity,

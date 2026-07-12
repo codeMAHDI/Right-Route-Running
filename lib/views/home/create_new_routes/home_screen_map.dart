@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -30,14 +31,46 @@ class _HomeScreenMapState extends State<HomeScreenMap> with WidgetsBindingObserv
   int _pickingState = 0; // 0=Start, 1=End, 2=Done
   bool _isLocationDisabled = false;
 
+  Timer? _debounceEndGeocode;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _ctrl.endPointController.addListener(_onEndPointChanged);
+  }
+
+  void _onEndPointChanged() {
+    final text = _ctrl.endPointController.text.trim();
+    if (text.isEmpty) return;
+
+    if (_debounceEndGeocode?.isActive ?? false) _debounceEndGeocode!.cancel();
+    _debounceEndGeocode = Timer(const Duration(milliseconds: 1500), () async {
+      try {
+        List<Location> locations = await locationFromAddress(text);
+        if (locations.isNotEmpty) {
+          final loc = locations.first;
+          _ctrl.endLat.value = loc.latitude.toString();
+          _ctrl.endLng.value = loc.longitude.toString();
+          
+          await _syncMarkersFromController();
+          
+          if (mapController != null) {
+            mapController!.animateCamera(
+              CameraUpdate.newLatLng(LatLng(loc.latitude, loc.longitude)),
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('Geocoding error: $e');
+      }
+    });
   }
 
   @override
   void dispose() {
+    _ctrl.endPointController.removeListener(_onEndPointChanged);
+    _debounceEndGeocode?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
