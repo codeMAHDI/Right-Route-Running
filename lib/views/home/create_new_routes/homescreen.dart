@@ -93,6 +93,8 @@ class _HomescreenState extends State<Homescreen> {
             _buildPermitTitle(context),
             SizedBox(height: context.h(8)),
             _buildStep1Label(context),
+            SizedBox(height: context.h(8)),
+            _buildEndPointField(context),
             SizedBox(height: context.h(12)),
             const HomeScreenMap(),
             SizedBox(height: context.h(12)),
@@ -159,6 +161,8 @@ class _HomescreenState extends State<Homescreen> {
                     _buildPermitTitle(context),
                     SizedBox(height: context.s(8)),
                     _buildStep1Label(context),
+                    SizedBox(height: context.s(8)),
+                    _buildEndPointField(context),
                     SizedBox(height: context.s(12)),
                     Divider(color: AppColors.white, thickness: 1),
                     SizedBox(height: context.s(10)),
@@ -279,6 +283,80 @@ class _HomescreenState extends State<Homescreen> {
                   if (text.isNotEmpty) {
                     _ctrl.routeNameController.text = text;
                     Get.snackbar('Success', 'Route name updated from voice',
+                        backgroundColor: Colors.green,
+                        colorText: Colors.white,
+                        snackPosition: SnackPosition.BOTTOM,
+                        duration: const Duration(seconds: 1));
+                  } else {
+                    Get.snackbar('Warning', 'No voice text captured',
+                        backgroundColor: Colors.orange,
+                        colorText: Colors.white,
+                        snackPosition: SnackPosition.BOTTOM,
+                        duration: const Duration(seconds: 1));
+                  }
+                });
+              },
+              child: Container(
+                width: context.w(20),
+                height: context.h(20),
+                decoration: BoxDecoration(
+                  color: AppColors.orange,
+                  borderRadius: BorderRadius.circular(context.r(6)),
+                ),
+                child: Icon(
+                  Icons.mic_none,
+                  color: AppColors.white,
+                  size: context.sp(18),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEndPointField(BuildContext context) {
+    return Container(
+      height: context.h(33),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(context.r(4)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _ctrl.endPointController,
+              decoration: InputDecoration(
+                hintText: 'Enter End Point',
+                hintStyle: TextStyle(
+                  color: Colors.grey.shade400,
+                  fontSize: context.sp(14),
+                ),
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: context.w(12),
+                  vertical: 0,
+                ),
+                isDense: true,
+              ),
+              style: TextStyle(
+                fontSize: context.sp(16),
+                fontFamily: 'Lato',
+                color: Colors.black,
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.only(right: context.w(6)),
+            child: GestureDetector(
+              onTap: () {
+                _showMicDialog(context, title: 'End Point (Voice)',
+                    onDone: (text) {
+                  if (text.isNotEmpty) {
+                    _ctrl.endPointController.text = text;
+                    Get.snackbar('Success', 'End point updated from voice',
                         backgroundColor: Colors.green,
                         colorText: Colors.white,
                         snackPosition: SnackPosition.BOTTOM,

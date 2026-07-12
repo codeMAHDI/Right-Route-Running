@@ -265,6 +265,7 @@ class HomeController extends GetxController {
 
   // New State Variables
   final routeNameController = TextEditingController();
+  final endPointController = TextEditingController();
   final RxString routeName = ''.obs;
   final RxString startLocation = ''.obs;
   final RxString startLat = ''.obs;

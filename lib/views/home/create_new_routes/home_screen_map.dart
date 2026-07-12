@@ -485,12 +485,26 @@ class _HomeScreenMapState extends State<HomeScreenMap> with WidgetsBindingObserv
     if (mapController == null) return;
 
     try {
-      final Position pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 10),
-        ),
-      );
+      Position? pos;
+      
+      try {
+        // Try getting fresh position first
+        pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 10),
+          ),
+        );
+      } catch (e) {
+        debugPrint('Failed to get fresh position, trying last known: $e');
+        // Fallback to last known if fresh position times out (often happens right after enabling GPS)
+        pos = await Geolocator.getLastKnownPosition();
+      }
+
+      if (pos == null) {
+        debugPrint('Could not determine any location.');
+        return;
+      }
 
       final LatLng currentLatLng = LatLng(pos.latitude, pos.longitude);
 
@@ -587,8 +601,14 @@ class _HomeScreenMapState extends State<HomeScreenMap> with WidgetsBindingObserv
     setState(() {
       _isLocationDisabled = false;
     });
-    // Note: The map widget will rebuild and call _onStyleLoaded automatically
-    // which will handle zooming to current location.
+    
+    // Explicitly zoom to current location after a short delay 
+    // to ensure the MapLibreMap has mounted and mapController is available.
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted && _ctrl.startLat.value.isEmpty) {
+        _initializeCurrentLocationAsStart();
+      }
+    });
   }
 
   void _reverseGeocodeInBackground(LatLng coords) {

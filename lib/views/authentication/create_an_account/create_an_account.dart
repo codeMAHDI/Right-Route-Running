@@ -103,7 +103,6 @@ class CreateAnAccount extends StatelessWidget {
             fontSize: context.sp(25),
             fontFamily: 'Lato',
             fontWeight: FontWeight.bold,
-            // NO context.h
             height: 1.12,
           ),
         ),
@@ -116,7 +115,6 @@ class CreateAnAccount extends StatelessWidget {
             fontSize: context.sp(18),
             fontFamily: 'Lato',
             fontWeight: FontWeight.w500,
-            // NO context.h
             height: 1.44,
           ),
         ),
@@ -382,7 +380,6 @@ class CreateAnAccount extends StatelessWidget {
                     color: Colors.white,
                     fontSize: context.sp(16),
                     fontFamily: 'Lato',
-                    // NO context.h
                     height: 1.38,
                   ),
                 ),
@@ -392,7 +389,6 @@ class CreateAnAccount extends StatelessWidget {
                     color: AppColors.purple,
                     fontSize: context.sp(16),
                     fontFamily: 'Lato',
-                    // NO context.h
                     height: 1.38,
                     decoration: TextDecoration.underline,
                   ),
@@ -435,7 +431,6 @@ class CreateAnAccount extends StatelessWidget {
                       color: Colors.white,
                       fontSize: context.sp(16),
                       fontFamily: 'Lato',
-                      // NO context.h
                       height: 1.38,
                     ),
                   ),
@@ -445,7 +440,6 @@ class CreateAnAccount extends StatelessWidget {
                       color: AppColors.purple,
                       fontSize: context.sp(16),
                       fontFamily: 'Lato',
-                      // NO context.h
                       height: 1.38,
                     ),
                     recognizer: TapGestureRecognizer()
@@ -458,7 +452,6 @@ class CreateAnAccount extends StatelessWidget {
                       color: Colors.white,
                       fontSize: context.sp(16),
                       fontFamily: 'Lato',
-                      // NO context.h
                       height: 1.38,
                     ),
                   ),
@@ -498,7 +491,6 @@ class CreateAnAccount extends StatelessWidget {
     );
   }
 
-  /// ✅ Updated Button - API call করবে
   Widget _buildContinueButton(BuildContext context) {
     final isEnabled = controller.isFormValid;
 
@@ -510,12 +502,10 @@ class CreateAnAccount extends StatelessWidget {
       borderRadius: 10,
       isLoading: controller.isLoading.value,
       showSpinner: false,
-      // Same fade logic as before: faded whenever the form isn't valid,
-      // independent of loading state.
       backgroundColor: isEnabled ? const Color(0xffF58842) : AppColors.medGray,
       onPressed: isEnabled && !controller.isLoading.value
           ? () {
-              controller.createAccount(); // 🔥 API call
+              controller.createAccount();
             }
           : null,
     );
