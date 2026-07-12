@@ -19,7 +19,7 @@ class HomeScreenMap extends StatefulWidget {
   State<HomeScreenMap> createState() => _HomeScreenMapState();
 }
 
-class _HomeScreenMapState extends State<HomeScreenMap> {
+class _HomeScreenMapState extends State<HomeScreenMap> with WidgetsBindingObserver {
   MapLibreMapController? mapController;
   final HomeController _ctrl = Get.find<HomeController>();
 
@@ -28,6 +28,28 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
   Line? _routeLine;
   double _routeDistanceMeters = 0.0;
   int _pickingState = 0; // 0=Start, 1=End, 2=Done
+  bool _isLocationDisabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    // When user comes back from system settings after enabling location
+    if (state == AppLifecycleState.resumed && _isLocationDisabled) {
+      _checkAndEnableLocation();
+    }
+  }
 
   void _updatePickingState() {
     if (_ctrl.endLat.value.isNotEmpty) {
@@ -42,6 +64,70 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLocationDisabled) {
+      return Container(
+        height: widget.isFullScreen ? double.infinity : 300.h,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F173A),
+          borderRadius: BorderRadius.circular(4.r),
+          border: Border.all(color: Colors.white10),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.location_off_rounded,
+              color: Colors.redAccent,
+              size: 48.r,
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              'Location Services Disabled',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 6.h),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24.w),
+              child: Text(
+                'Please enable location services or permissions to use the map and create routes.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white60,
+                  fontSize: 12.sp,
+                ),
+              ),
+            ),
+            SizedBox(height: 16.h),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFF58842),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+              ),
+              onPressed: () async {
+                await _checkAndEnableLocation();
+              },
+              child: Text(
+                'Enable Location',
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       height: widget.isFullScreen ? double.infinity : 300.h,
       width: double.infinity,
@@ -359,14 +445,35 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
 
     await MapIconUtil.loadStartEndIcons(mapController);
 
-    // 1. Check if location services are enabled first, regardless of draft
+    // 1. Check if location services are enabled first
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
       _showLocationServiceDialog();
       return;
     }
 
-    // 2. If enabled, proceed with auto-initialize or sync markers
+    // 2. Check permissions
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        _handleLocationDisabled();
+        return;
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      _handleLocationDisabled();
+      return;
+    }
+
+    if (_isLocationDisabled) {
+      setState(() {
+        _isLocationDisabled = false;
+      });
+    }
+
+    // 3. Proceed with auto-initialize or sync markers
     if (_ctrl.startLat.value.isEmpty) {
       await _initializeCurrentLocationAsStart();
     } else {
@@ -378,91 +485,110 @@ class _HomeScreenMapState extends State<HomeScreenMap> {
     if (mapController == null) return;
 
     try {
-      // 1. Check permissions
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          await _syncMarkersFromController();
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        await _syncMarkersFromController();
-        return;
-      }
-
-      // 2. Get current position
       final Position pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 5),
+          timeLimit: Duration(seconds: 10),
         ),
       );
 
       final LatLng currentLatLng = LatLng(pos.latitude, pos.longitude);
 
-      // 3. Set starting coordinates in controller
-      _ctrl.startLat.value = currentLatLng.latitude.toString();
-      _ctrl.startLng.value = currentLatLng.longitude.toString();
-
-      // 4. Geocode in background to get the address name
-      _reverseGeocodeInBackground(currentLatLng);
-
-      // 5. Animate camera to current location
+      // Only zoom camera to current location — do NOT set startLat/startLng yet.
+      // The user must press "Confirm Start" to lock in the starting point.
       await mapController!.animateCamera(
         CameraUpdate.newCameraPosition(
           CameraPosition(target: currentLatLng, zoom: 14.0),
         ),
       );
-
-      // 6. Sync markers
-      await _syncMarkersFromController();
-    } on LocationServiceDisabledException catch (_) {
-      _showLocationServiceDialog();
     } catch (e) {
       debugPrint('Error initializing current location: $e');
-      await _syncMarkersFromController();
     }
   }
 
   void _showLocationServiceDialog() {
-    Get.dialog(
-      AlertDialog(
-        backgroundColor: const Color(0xFF0B1129),
-        title: const Text(
-          'Location Services Disabled',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        content: const Text(
-          'Your phone\'s location services are disabled. Please enable location services to automatically set your starting point to your current location.',
-          style: TextStyle(color: Colors.white70),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Get.back();
-              _syncMarkersFromController();
-            },
-            child: const Text('CANCEL', style: TextStyle(color: Colors.grey)),
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF0B1129),
+          title: const Text(
+            'Location Services Disabled',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
           ),
-          TextButton(
-            onPressed: () async {
-              Get.back();
-              await Geolocator.openLocationSettings();
-            },
-            child: const Text(
-              'OPEN SETTINGS',
-              style: TextStyle(
-                color: Color(0xFFF58842),
-                fontWeight: FontWeight.bold,
+          content: const Text(
+            'Your phone\'s location services are disabled. Please enable location services to automatically set your starting point to your current location.',
+            style: TextStyle(color: Colors.white70),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _handleLocationDisabled();
+              },
+              child: const Text('CANCEL', style: TextStyle(color: Colors.grey)),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                await Geolocator.openLocationSettings();
+              },
+              child: const Text(
+                'OPEN SETTINGS',
+                style: TextStyle(
+                  color: Color(0xFFF58842),
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
+  }
+
+  void _handleLocationDisabled() {
+    setState(() {
+      _isLocationDisabled = true;
+    });
+    Get.snackbar(
+      'Location Disabled',
+      'Please enable location services to use the map and create routes.',
+      backgroundColor: const Color(0xFFFF4D4D),
+      colorText: Colors.white,
+      snackPosition: SnackPosition.TOP,
+      duration: const Duration(seconds: 3),
+    );
+  }
+
+  Future<void> _checkAndEnableLocation() async {
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      _showLocationServiceDialog();
+      return;
+    }
+
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        _handleLocationDisabled();
+        return;
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      _handleLocationDisabled();
+      return;
+    }
+
+    // Location is now available — re-enable the map
+    setState(() {
+      _isLocationDisabled = false;
+    });
+    // Note: The map widget will rebuild and call _onStyleLoaded automatically
+    // which will handle zooming to current location.
   }
 
   void _reverseGeocodeInBackground(LatLng coords) {
