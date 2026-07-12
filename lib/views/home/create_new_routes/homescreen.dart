@@ -661,6 +661,10 @@ class _HomescreenState extends State<Homescreen> {
                       if (baseText.isNotEmpty && !baseText.endsWith(' ')) {
                         baseText += ' ';
                       }
+                      
+                      // Delay slightly to prevent error_client on some devices
+                      await Future.delayed(const Duration(milliseconds: 200));
+                      
                       _speech.listen(
                         onResult: (val) {
                           spokenText.value = baseText + val.recognizedWords;

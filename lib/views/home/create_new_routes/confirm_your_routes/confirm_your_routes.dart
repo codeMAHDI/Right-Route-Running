@@ -42,7 +42,6 @@ class EditConfirmStartYourRoute extends StatefulWidget {
 }
 
 class _EditConfirmStartYourRouteState extends State<EditConfirmStartYourRoute> {
-  final ConfirmController _ctrl = Get.put(ConfirmController());
   final stt.SpeechToText _speech = stt.SpeechToText();
 
   final ConfirmRouteController controller = Get.put(ConfirmRouteController());
@@ -1021,6 +1020,10 @@ class _EditConfirmStartYourRouteState extends State<EditConfirmStartYourRoute> {
                       if (baseText.isNotEmpty && !baseText.endsWith(' ')) {
                         baseText += ' ';
                       }
+
+                      // Delay slightly to prevent error_client on some devices
+                      await Future.delayed(const Duration(milliseconds: 200));
+
                       _speech.listen(
                         onResult: (val) {
                           spokenText.value = baseText + val.recognizedWords;
