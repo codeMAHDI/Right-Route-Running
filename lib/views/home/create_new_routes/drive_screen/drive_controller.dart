@@ -555,33 +555,13 @@ class DriveController extends GetxController
     }
   }
 
+  List<LatLng>? _fullRouteGeometry;
+  Line? _passedRouteLine;
+  Line? _remainingRouteLine;
+
   Future<void> drawRoute() async {
     if (mapController == null) return;
     if (waypointPositions.isEmpty) return;
-
-    // Helper function to clean points list
-    List<LatLng> getCleanPoints(List<LatLng> points) {
-      final List<LatLng> clean = [];
-      for (final p in points) {
-        if (p.latitude == 0.0 && p.longitude == 0.0) continue;
-
-        if (clean.isEmpty) {
-          clean.add(p);
-        } else {
-          final last = clean.last;
-          final double dist = Geolocator.distanceBetween(
-            last.latitude,
-            last.longitude,
-            p.latitude,
-            p.longitude,
-          );
-          if (dist >= 2.0) {
-            clean.add(p);
-          }
-        }
-      }
-      return clean;
-    }
 
     Future<List<LatLng>?> fetchOSRMRoute(List<LatLng> points) async {
       if (points.length < 2) return null;
@@ -604,8 +584,6 @@ class DriveController extends GetxController
                     ))
                 .toList();
           }
-        } else {
-          debugPrint('OSRM fetch returned status: ${res.statusCode}');
         }
       } catch (e) {
         debugPrint('OSRM fetch error: $e');
@@ -613,66 +591,79 @@ class DriveController extends GetxController
       return null;
     }
 
-    List<LatLng>? routeGeometry;
-
-    // 1. Try routing including the current GPS location
-    if (_hasRealGPS) {
-      final pointsWithGPS = getCleanPoints([
-        LatLng(vehicleLat.value, vehicleLng.value),
-        ...waypointPositions,
-      ]);
-      routeGeometry = await fetchOSRMRoute(pointsWithGPS);
+    // 1. Fetch full route only ONCE or if it's missing
+    if (_fullRouteGeometry == null) {
+      final cleanWaypoints = waypointPositions.where((p) => p.latitude != 0.0 && p.longitude != 0.0).toList();
+      _fullRouteGeometry = await fetchOSRMRoute(cleanWaypoints);
+      _fullRouteGeometry ??= cleanWaypoints; // Fallback to straight lines
     }
 
-    // 2. If including GPS failed or was skipped, try routing only the waypoints
-    final cleanWaypoints = getCleanPoints(waypointPositions);
-    routeGeometry ??= await fetchOSRMRoute(cleanWaypoints);
+    if (_fullRouteGeometry == null || _fullRouteGeometry!.isEmpty) return;
 
-    // Clear old line
-    if (_routeLine != null) {
-      try {
-        await mapController!.removeLine(_routeLine!);
-      } catch (e) {
-        debugPrint('Error removing old line: $e');
+    // 2. Find the closest point on the route to the current GPS location
+    int closestIndex = 0;
+    if (_hasRealGPS) {
+      double minDistance = double.infinity;
+      for (int i = 0; i < _fullRouteGeometry!.length; i++) {
+        final p = _fullRouteGeometry![i];
+        final dist = Geolocator.distanceBetween(
+          vehicleLat.value, vehicleLng.value,
+          p.latitude, p.longitude,
+        );
+        if (dist < minDistance) {
+          minDistance = dist;
+          closestIndex = i;
+        }
       }
+    }
+
+    // 3. Split the route into passed (blue) and remaining (orange)
+    final passedGeometry = _fullRouteGeometry!.sublist(0, closestIndex + 1);
+    final remainingGeometry = _fullRouteGeometry!.sublist(closestIndex);
+
+    // Clear old lines
+    if (_passedRouteLine != null) {
+      try { await mapController!.removeLine(_passedRouteLine!); } catch (_) {}
+      _passedRouteLine = null;
+    }
+    if (_remainingRouteLine != null) {
+      try { await mapController!.removeLine(_remainingRouteLine!); } catch (_) {}
+      _remainingRouteLine = null;
+    }
+    if (_routeLine != null) { // For backwards compatibility with old line var
+      try { await mapController!.removeLine(_routeLine!); } catch (_) {}
       _routeLine = null;
     }
 
-    // Draw the final route line
-    if (routeGeometry != null) {
+    // 4. Draw passed route (Blue)
+    if (passedGeometry.length > 1) {
       try {
-        _routeLine = await mapController!.addLine(LineOptions(
-          geometry: routeGeometry,
-          lineColor: '#F28546',
+        _passedRouteLine = await mapController!.addLine(LineOptions(
+          geometry: passedGeometry,
+          lineColor: '#2196F3', // Blue
           lineWidth: 8.0,
           lineOpacity: 0.9,
           lineJoin: 'round',
         ));
-        _simulatedPath = routeGeometry;
-        if (_simulationTimer == null && _isSimulating) {
-          _startSimulation();
-        }
-        return;
-      } catch (e) {
-        debugPrint('Error adding OSRM line: $e');
-      }
+      } catch (_) {}
     }
 
-    // Fallback: draw straight lines between waypoints
-    try {
-      _routeLine = await mapController!.addLine(LineOptions(
-        geometry: cleanWaypoints,
-        lineColor: '#F28546',
-        lineWidth: 8.0,
-        lineOpacity: 0.9,
-        lineJoin: 'round',
-      ));
-      _simulatedPath = cleanWaypoints;
-      if (_simulationTimer == null && _isSimulating) {
-        _startSimulation();
-      }
-    } catch (e) {
-      debugPrint('Error adding fallback line: $e');
+    // 5. Draw remaining route (Orange)
+    if (remainingGeometry.length > 1) {
+      try {
+        _remainingRouteLine = await mapController!.addLine(LineOptions(
+          geometry: remainingGeometry,
+          lineColor: '#F28546', // Orange
+          lineWidth: 8.0,
+          lineOpacity: 0.9,
+          lineJoin: 'round',
+        ));
+      } catch (_) {}
+    }
+
+    _simulatedPath = _fullRouteGeometry!;
+    if (_simulationTimer == null && _isSimulating) {
+      _startSimulation();
     }
   }
 

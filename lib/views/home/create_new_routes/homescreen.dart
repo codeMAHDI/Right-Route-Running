@@ -406,39 +406,54 @@ class _HomescreenState extends State<Homescreen> {
   }
 
   Widget _buildStep1Label(BuildContext context) {
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Step 1: ',
+              style: TextStyle(
+                color: AppColors.orange,
+                fontSize: context.sp(19),
+                fontFamily: 'Lato',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Flexible(
+              child: Text(
+                'Set your Start & End Points',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: context.sp(18),
+                  fontFamily: 'Lato',
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            SizedBox(width: context.w(6)),
+            Padding(
+              padding: EdgeInsets.only(top: context.h(2)),
+              child: GestureDetector(
+                onTap: () => dialogMap(context),
+                child: SvgPicture.asset(
+                  'assets/icons/Question-Box-gray.svg',
+                  width: context.w(24),
+                  height: context.h(24),
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: context.h(4)),
         Text(
-          'Step 1: ',
+          '(Pause for 1.5s after typing to update map)',
           style: TextStyle(
-            color: AppColors.orange,
-            fontSize: context.sp(19),
+            color: AppColors.white.withValues(alpha: 0.6),
+            fontSize: context.sp(11),
             fontFamily: 'Lato',
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        Flexible(
-          child: Text(
-            'Set your Start & End Points',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: context.sp(18),
-              fontFamily: 'Lato',
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        SizedBox(width: context.w(6)),
-        Padding(
-          padding: EdgeInsets.only(top: context.h(2)),
-          child: GestureDetector(
-            onTap: () => dialogMap(context),
-            child: SvgPicture.asset(
-              'assets/icons/Question-Box-gray.svg',
-              width: context.w(24),
-              height: context.h(24),
-            ),
+            fontStyle: FontStyle.italic,
           ),
         ),
       ],
