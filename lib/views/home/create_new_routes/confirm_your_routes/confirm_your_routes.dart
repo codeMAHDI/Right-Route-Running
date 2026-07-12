@@ -980,16 +980,28 @@ class EditConfirmStartYourRoute extends StatelessWidget {
               GestureDetector(
                 onTap: () async {
                   if (!isListening.value) {
-                    bool available = await speech.initialize(
-                      onStatus: (status) {
-                        if (status == 'done' || status == 'notListening') {
+                    bool available = false;
+                    try {
+                      available = await speech.initialize(
+                        onStatus: (status) {
+                          if (status == 'done' || status == 'notListening') {
+                            isListening.value = false;
+                          }
+                        },
+                        onError: (errorNotification) {
                           isListening.value = false;
-                        }
-                      },
-                      onError: (errorNotification) {
-                        isListening.value = false;
-                      },
-                    );
+                        },
+                      );
+                    } catch (e) {
+                      debugPrint('Speech initialization error: $e');
+                      Get.snackbar('Not Supported',
+                          'Speech recognition is not available on this device.',
+                          backgroundColor: Colors.red,
+                          colorText: Colors.white,
+                          duration: const Duration(seconds: 2));
+                      return;
+                    }
+
                     if (available) {
                       isListening.value = true;
                       String baseText = spokenText.value;
