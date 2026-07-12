@@ -33,10 +33,18 @@ import '../../../../../utils/assets_manager.dart';
 // button proportions — so this screen feels identical in scale.
 // ============================================================
 
-class CreateRouteAfterConfirmRoute extends StatelessWidget {
-  CreateRouteAfterConfirmRoute({super.key});
+class CreateRouteAfterConfirmRoute extends StatefulWidget {
+  const CreateRouteAfterConfirmRoute({super.key});
 
+  @override
+  State<CreateRouteAfterConfirmRoute> createState() =>
+      _CreateRouteAfterConfirmRouteState();
+}
+
+class _CreateRouteAfterConfirmRouteState
+    extends State<CreateRouteAfterConfirmRoute> {
   final AfterConfirmController _ctrl = Get.put(AfterConfirmController());
+  final stt.SpeechToText _speech = stt.SpeechToText();
 
   @override
   Widget build(BuildContext context) {
@@ -442,7 +450,6 @@ class CreateRouteAfterConfirmRoute extends StatelessWidget {
 
   void _showMicDialog(BuildContext context,
       {required String title, required Function(String) onDone}) {
-    stt.SpeechToText speech = stt.SpeechToText();
     RxBool isListening = false.obs;
     RxString spokenText = ''.obs;
 
@@ -463,7 +470,7 @@ class CreateRouteAfterConfirmRoute extends StatelessWidget {
                   if (!isListening.value) {
                     bool available = false;
                     try {
-                      available = await speech.initialize(
+                      available = await _speech.initialize(
                         onStatus: (status) {
                           if (status == 'done' || status == 'notListening') {
                             isListening.value = false;
@@ -495,7 +502,7 @@ class CreateRouteAfterConfirmRoute extends StatelessWidget {
                       if (baseText.isNotEmpty && !baseText.endsWith(' ')) {
                         baseText += ' ';
                       }
-                      speech.listen(
+                      _speech.listen(
                         onResult: (val) {
                           spokenText.value = baseText + val.recognizedWords;
                         },
@@ -508,7 +515,7 @@ class CreateRouteAfterConfirmRoute extends StatelessWidget {
                     }
                   } else {
                     isListening.value = false;
-                    speech.stop();
+                    _speech.stop();
                   }
                 },
                 child: CircleAvatar(
@@ -524,13 +531,13 @@ class CreateRouteAfterConfirmRoute extends StatelessWidget {
       actions: [
         TextButton(
             onPressed: () {
-              speech.stop();
+              _speech.stop();
               Get.back();
             },
             child: const Text('Cancel', style: TextStyle(color: Colors.white))),
         TextButton(
             onPressed: () {
-              speech.stop();
+              _speech.stop();
               Get.back();
               onDone(spokenText.value);
             },

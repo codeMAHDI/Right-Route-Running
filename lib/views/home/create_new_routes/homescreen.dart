@@ -25,6 +25,7 @@ class Homescreen extends StatefulWidget {
 
 class _HomescreenState extends State<Homescreen> {
   late final HomeController _ctrl;
+  final stt.SpeechToText _speech = stt.SpeechToText();
 
   @override
   void initState() {
@@ -608,7 +609,6 @@ class _HomescreenState extends State<Homescreen> {
 
   void _showMicDialog(BuildContext context,
       {required String title, required Function(String) onDone}) {
-    stt.SpeechToText speech = stt.SpeechToText();
     RxBool isListening = false.obs;
     RxString spokenText = ''.obs;
 
@@ -629,7 +629,7 @@ class _HomescreenState extends State<Homescreen> {
                   if (!isListening.value) {
                     bool available = false;
                     try {
-                      available = await speech.initialize(
+                      available = await _speech.initialize(
                         onStatus: (status) {
                           if (status == 'done' || status == 'notListening') {
                             isListening.value = false;
@@ -661,7 +661,7 @@ class _HomescreenState extends State<Homescreen> {
                       if (baseText.isNotEmpty && !baseText.endsWith(' ')) {
                         baseText += ' ';
                       }
-                      speech.listen(
+                      _speech.listen(
                         onResult: (val) {
                           spokenText.value = baseText + val.recognizedWords;
                         },
@@ -674,7 +674,7 @@ class _HomescreenState extends State<Homescreen> {
                     }
                   } else {
                     isListening.value = false;
-                    speech.stop();
+                    _speech.stop();
                   }
                 },
                 child: CircleAvatar(
@@ -690,13 +690,13 @@ class _HomescreenState extends State<Homescreen> {
       actions: [
         TextButton(
             onPressed: () {
-              speech.stop();
+              _speech.stop();
               Get.back();
             },
             child: const Text('Cancel', style: TextStyle(color: Colors.white))),
         TextButton(
             onPressed: () {
-              speech.stop();
+              _speech.stop();
               Get.back();
               onDone(spokenText.value);
             },

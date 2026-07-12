@@ -34,8 +34,9 @@ class _C {
   static const wpRed = Color(0xFFCC2222);
 }
 
-class EditConfirmStartYourRoute extends StatelessWidget {
-  EditConfirmStartYourRoute({super.key});
+class _ConfirmYourRoutesState extends State<ConfirmYourRoutes> {
+  final ConfirmController _ctrl = Get.put(ConfirmController());
+  final stt.SpeechToText _speech = stt.SpeechToText();
 
   final ConfirmRouteController controller = Get.put(ConfirmRouteController());
   final HomeController homeCtrl = Get.isRegistered<HomeController>()
@@ -961,7 +962,6 @@ class EditConfirmStartYourRoute extends StatelessWidget {
 
   void _showMicDialog(BuildContext context,
       {required String title, required Function(String) onDone}) {
-    stt.SpeechToText speech = stt.SpeechToText();
     RxBool isListening = false.obs;
     RxString spokenText = ''.obs;
 
@@ -982,7 +982,7 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                   if (!isListening.value) {
                     bool available = false;
                     try {
-                      available = await speech.initialize(
+                      available = await _speech.initialize(
                         onStatus: (status) {
                           if (status == 'done' || status == 'notListening') {
                             isListening.value = false;
@@ -1014,7 +1014,7 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                       if (baseText.isNotEmpty && !baseText.endsWith(' ')) {
                         baseText += ' ';
                       }
-                      speech.listen(
+                      _speech.listen(
                         onResult: (val) {
                           spokenText.value = baseText + val.recognizedWords;
                         },
@@ -1027,7 +1027,7 @@ class EditConfirmStartYourRoute extends StatelessWidget {
                     }
                   } else {
                     isListening.value = false;
-                    speech.stop();
+                    _speech.stop();
                   }
                 },
                 child: CircleAvatar(
@@ -1043,13 +1043,13 @@ class EditConfirmStartYourRoute extends StatelessWidget {
       actions: [
         TextButton(
             onPressed: () {
-              speech.stop();
+              _speech.stop();
               Get.back();
             },
             child: const Text('Cancel', style: TextStyle(color: Colors.white))),
         TextButton(
             onPressed: () {
-              speech.stop();
+              _speech.stop();
               Get.back();
               onDone(spokenText.value);
             },
