@@ -10,6 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'dart:ui' as ui;
 import 'package:http/http.dart' as http;
 import 'package:right_routes/core/constants/services/route_permit_service.dart';
+import 'package:right_routes/core/constants/services/offline_route_service.dart';
 import 'package:right_routes/utils/map_icon_util.dart';
 
 class DriveController extends GetxController
@@ -199,6 +200,14 @@ class DriveController extends GetxController
         metadata: {
           'name': 'Drive Route Offline Map',
         },
+      );
+
+      // Save route coordinates locally
+      final String generatedRouteId = routeId.isNotEmpty ? routeId : 'route_${DateTime.now().millisecondsSinceEpoch}';
+      await OfflineRouteService.saveOfflineRoute(
+        routeId: generatedRouteId,
+        routeName: routeId.isNotEmpty ? 'Route $routeId' : 'Saved Route',
+        waypoints: waypointPositions,
       );
 
       Get.snackbar(

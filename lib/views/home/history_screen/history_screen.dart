@@ -5,6 +5,7 @@ import 'package:right_routes/global_widgets/custom_navbar.dart';
 import 'package:right_routes/utils/assets_manager.dart';
 import 'package:right_routes/utils/colors.dart';
 import 'package:right_routes/utils/responsive_ext.dart';
+import 'package:right_routes/views/home/offline_routes_screen.dart' as right_routes_offline;
 import 'history_controller.dart';
 
 class HistoryScreen extends StatelessWidget {
@@ -128,6 +129,9 @@ class HistoryScreen extends StatelessWidget {
                                   SizedBox(width: context.w(8)),
                                   _smallButton(context, "Exit",
                                       onTap: () => Get.back()),
+                                  SizedBox(width: context.w(8)),
+                                  _smallButton(context, "Offline",
+                                      onTap: () => Get.to(() => const right_routes_offline.OfflineRoutesScreen())),
                                 ],
                               ),
                             ),
