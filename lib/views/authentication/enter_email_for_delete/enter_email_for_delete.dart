@@ -33,7 +33,7 @@ class EnterEmailForDelete extends StatelessWidget {
                 children: [
                   SizedBox(height: context.h(15)),
 
-                  // Logo
+
                   Container(
                     width: context.w(225),
                     height: context.h(112),
@@ -46,7 +46,7 @@ class EnterEmailForDelete extends StatelessWidget {
                   ),
                   SizedBox(height: context.h(21)),
 
-                  // Title + Description
+
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -73,7 +73,7 @@ class EnterEmailForDelete extends StatelessWidget {
                   ),
                   SizedBox(height: context.h(28)),
 
-                  // Email input
+
                   Container(
                     width: double.infinity,
                     constraints: BoxConstraints(
@@ -93,7 +93,7 @@ class EnterEmailForDelete extends StatelessWidget {
                         fontSize: context.sp(16),
                         fontFamily: 'Lato',
                         fontWeight: FontWeight.w400,
-                        height: 1.4, // ✅ pure multiplier — .h lagano thik na
+                        height: 1.4,
                         letterSpacing: 0.2,
                       ),
                       cursorColor: const Color(0xFFFFFFFF),
@@ -125,12 +125,12 @@ class EnterEmailForDelete extends StatelessWidget {
                   ),
                   SizedBox(height: context.h(25)),
 
-                  // Continue Button
+
                   CustomButton(
                     text: 'CONTINUE',
                     width: double.infinity,
                     height: context.h(57),
-                    fontSize: 24, // ✅ raw number — CustomButton ভেতরে sp() করবে
+                    fontSize: 24,
                     onPressed: () {
                       Get.toNamed(AppRoutes.loginAccount);
                       print('button clicked');
