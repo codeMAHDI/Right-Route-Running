@@ -11,10 +11,12 @@ void dialogMap(BuildContext context) {
       size: 24.sp,
     ),
     texts: [
-      'The green "S" point is your current location.',
-      'The red "E" point is your ending location for this permit.',
-      'Tap on the map to place your Start point. Move it as close to the starting point of your permit. Then, tap again to add your End point, placing it close to the end point on your first permit.',
+      'The green "S" (Start) point is your current location.',
+      'The red "E" (End) point is your ending location for this permit.',
+      'You will first see the S point. You can confirm it\'s location or move it closer to where you will be starting your permitted route.',
+      'When tapping Confirm Start the E pin will appear. You can either type in, speak in or manually place this point at or near the end of your route for this permit.',
       'Pinch the map with two fingers to zoom out. Spread two fingers to zoom in. Move the map with one finger.',
+      'Tap the full screen icon at top right to see a larger view of the map.',
       'The "S" and "E" points form the boundary into which the waypoints from your permit will fit between.',
     ],
   );
