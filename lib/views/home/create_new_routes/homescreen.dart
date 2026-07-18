@@ -86,10 +86,6 @@ class _HomescreenState extends State<Homescreen> {
           children: [
             SizedBox(height: context.s(15)),
             _buildTitle(context),
-            SizedBox(height: context.h(5)),
-            _buildRouteNameLabel(context),
-            SizedBox(height: context.h(8)),
-            _buildRouteNameField(context),
             SizedBox(height: context.h(10)),
             _buildPermitTitle(context),
             SizedBox(height: context.h(8)),
@@ -154,10 +150,6 @@ class _HomescreenState extends State<Homescreen> {
                   children: [
                     SizedBox(height: context.s(10)),
                     _buildTitle(context),
-                    SizedBox(height: context.h(5)),
-                    _buildRouteNameLabel(context),
-                    SizedBox(height: context.s(8)),
-                    _buildRouteNameField(context),
                     SizedBox(height: context.s(20)),
                     _buildPermitTitle(context),
                     SizedBox(height: context.s(8)),

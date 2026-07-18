@@ -1,5 +1,7 @@
 import 'dart:math';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -164,6 +166,11 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
             rotateGesturesEnabled: true,
             tiltGesturesEnabled: true,
             trackCameraPosition: true,
+            gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+              Factory<OneSequenceGestureRecognizer>(
+                () => EagerGestureRecognizer(),
+              ),
+            },
             onMapCreated: (controller) {
               mapController = controller;
               mapController!.onFeatureDrag.add(_onFeatureDrag);
