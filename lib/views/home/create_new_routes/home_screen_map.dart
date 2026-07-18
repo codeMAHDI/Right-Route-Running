@@ -426,10 +426,8 @@ class _HomeScreenMapState extends State<HomeScreenMap> with WidgetsBindingObserv
     }
 
     // 1. Fetch Route FIRST to prevent map flickering during network request
+    // Route drawing removed as per client request on Create Route screen.
     List<LatLng>? routeGeometry;
-    if (startCoords != null && endCoords != null) {
-      routeGeometry = await _fetchOsrmRoute([startCoords, endCoords]);
-    }
 
     // 2. Sync Start Symbol
     if (startCoords == null) {
@@ -827,11 +825,7 @@ class _HomeScreenMapState extends State<HomeScreenMap> with WidgetsBindingObserv
         ),
       );
 
-      // Draw Polyline
-      final routeGeometry = await _fetchOsrmRoute([
-        _startSymbol!.options.geometry!,
-        coordinates,
-      ]);
+      // Polyline drawing removed as per client request
 
       _ctrl.endLat.value = coordinates.latitude.toString();
       _ctrl.endLng.value = coordinates.longitude.toString();
