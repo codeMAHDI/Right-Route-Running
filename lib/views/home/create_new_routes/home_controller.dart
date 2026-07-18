@@ -410,7 +410,7 @@ class HomeController extends GetxController {
       Get.snackbar('Error', errorMsg.value,
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
       return;
     }
@@ -419,7 +419,7 @@ class HomeController extends GetxController {
       Get.snackbar('Error', errorMsg.value,
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
       return;
     }
@@ -428,7 +428,7 @@ class HomeController extends GetxController {
       Get.snackbar('Error', errorMsg.value,
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
       return;
     }
@@ -459,7 +459,7 @@ class HomeController extends GetxController {
       Get.snackbar('Success', result['message'] ?? 'Route created successfully',
           backgroundColor: Colors.green,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
       Get.toNamed(
         AppRoutes.confirmYourRoutes, // Adjust as needed if the route changes
@@ -477,7 +477,7 @@ class HomeController extends GetxController {
       Get.snackbar('Error', msg,
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 2));
     }
   }
@@ -493,7 +493,7 @@ class HomeController extends GetxController {
       Get.snackbar('Success', result['message'] ?? 'Route name updated',
           backgroundColor: Colors.green,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM);
+          snackPosition: SnackPosition.TOP);
     } else {
       String msg = result['message'] ?? 'Failed to update route name';
       if (result['statusCode'] != null) {
@@ -502,7 +502,7 @@ class HomeController extends GetxController {
       Get.snackbar('Error', msg,
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 4));
     }
   }

@@ -286,13 +286,13 @@ class _HomescreenState extends State<Homescreen> {
                     Get.snackbar('Success', 'Route name updated from voice',
                         backgroundColor: Colors.green,
                         colorText: Colors.white,
-                        snackPosition: SnackPosition.BOTTOM,
+                        snackPosition: SnackPosition.TOP,
                         duration: const Duration(seconds: 1));
                   } else {
                     Get.snackbar('Warning', 'No voice text captured',
                         backgroundColor: Colors.orange,
                         colorText: Colors.white,
-                        snackPosition: SnackPosition.BOTTOM,
+                        snackPosition: SnackPosition.TOP,
                         duration: const Duration(seconds: 1));
                   }
                 });
@@ -360,13 +360,13 @@ class _HomescreenState extends State<Homescreen> {
                     Get.snackbar('Success', 'End point updated from voice',
                         backgroundColor: Colors.green,
                         colorText: Colors.white,
-                        snackPosition: SnackPosition.BOTTOM,
+                        snackPosition: SnackPosition.TOP,
                         duration: const Duration(seconds: 1));
                   } else {
                     Get.snackbar('Warning', 'No voice text captured',
                         backgroundColor: Colors.orange,
                         colorText: Colors.white,
-                        snackPosition: SnackPosition.BOTTOM,
+                        snackPosition: SnackPosition.TOP,
                         duration: const Duration(seconds: 1));
                   }
                 });
@@ -527,13 +527,13 @@ class _HomescreenState extends State<Homescreen> {
                     Get.snackbar('Success', 'Voice text saved',
                         backgroundColor: Colors.green,
                         colorText: Colors.white,
-                        snackPosition: SnackPosition.BOTTOM,
+                        snackPosition: SnackPosition.TOP,
                         duration: const Duration(seconds: 1));
                   } else {
                     Get.snackbar('Warning', 'No voice text captured',
                         backgroundColor: Colors.orange,
                         colorText: Colors.white,
-                        snackPosition: SnackPosition.BOTTOM,
+                        snackPosition: SnackPosition.TOP,
                         duration: const Duration(seconds: 1));
                   }
                 });
@@ -559,7 +559,7 @@ class _HomescreenState extends State<Homescreen> {
       Get.snackbar('Success', 'File attached successfully',
           backgroundColor: Colors.green,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
     }
   }
@@ -574,7 +574,7 @@ class _HomescreenState extends State<Homescreen> {
       Get.snackbar('Success', 'Photo attached successfully',
           backgroundColor: Colors.green,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
     }
   }
@@ -614,7 +614,7 @@ class _HomescreenState extends State<Homescreen> {
               Get.snackbar('Success', 'Text saved successfully',
                   backgroundColor: Colors.green,
                   colorText: Colors.white,
-                  snackPosition: SnackPosition.BOTTOM,
+                  snackPosition: SnackPosition.TOP,
                   duration: const Duration(seconds: 1));
             },
             child: Text('Done', style: TextStyle(color: AppColors.orange))),

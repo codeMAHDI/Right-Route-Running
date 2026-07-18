@@ -440,7 +440,7 @@ class ChangePasswordController extends GetxController {
       Get.snackbar('Error', 'Please enter a password',
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM);
+          snackPosition: SnackPosition.TOP);
       return;
     }
 
@@ -448,7 +448,7 @@ class ChangePasswordController extends GetxController {
       Get.snackbar('Error', 'Password must meet all requirements',
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM);
+          snackPosition: SnackPosition.TOP);
       return;
     }
 
@@ -460,7 +460,7 @@ class ChangePasswordController extends GetxController {
       Get.snackbar('Success', result['message'],
           backgroundColor: Colors.green,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 2));
       await Future.delayed(const Duration(milliseconds: 500));
       Get.offNamed(AppRoutes.passwordSaved);
@@ -468,7 +468,7 @@ class ChangePasswordController extends GetxController {
       Get.snackbar('Error', result['message'],
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 3));
     }
   }

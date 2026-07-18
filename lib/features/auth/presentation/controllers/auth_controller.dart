@@ -279,7 +279,7 @@ class AuthController extends GetxController {
     Get.snackbar(
       'Success',
       message,
-      snackPosition: SnackPosition.BOTTOM,
+      snackPosition: SnackPosition.TOP,
       backgroundColor: Colors.green.withValues(alpha: 0.8),
       colorText: Colors.white,
       margin: const EdgeInsets.all(10),
@@ -291,7 +291,7 @@ class AuthController extends GetxController {
     Get.snackbar(
       'Error',
       message,
-      snackPosition: SnackPosition.BOTTOM,
+      snackPosition: SnackPosition.TOP,
       backgroundColor: Colors.redAccent.withValues(alpha: 0.8),
       colorText: Colors.white,
       margin: const EdgeInsets.all(10),

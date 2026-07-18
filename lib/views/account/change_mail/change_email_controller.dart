@@ -41,7 +41,7 @@ class ChangeEmailController extends GetxController {
         'Please enter new email',
         backgroundColor: Colors.red,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
       return;
     }
@@ -53,7 +53,7 @@ class ChangeEmailController extends GetxController {
         'Please enter a valid email',
         backgroundColor: Colors.red,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
       return;
     }
@@ -85,7 +85,7 @@ class ChangeEmailController extends GetxController {
         result['message'],
         backgroundColor: Colors.green,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
         duration: Duration(seconds: 2),
       );
 
@@ -102,7 +102,7 @@ class ChangeEmailController extends GetxController {
         result['message'],
         backgroundColor: Colors.red,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
         duration: Duration(seconds: 3),
       );
     }

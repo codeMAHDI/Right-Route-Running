@@ -119,7 +119,7 @@ class AfterConfirmController extends GetxController {
       Get.snackbar('Error', errorMsg.value,
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
       return false;
     }
@@ -128,7 +128,7 @@ class AfterConfirmController extends GetxController {
       Get.snackbar('Error', errorMsg.value,
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
       return false;
     }
@@ -158,7 +158,7 @@ class AfterConfirmController extends GetxController {
           'Success', result['message'] ?? 'Permit created successfully',
           backgroundColor: Colors.green,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
       return true;
     } else {
@@ -167,7 +167,7 @@ class AfterConfirmController extends GetxController {
       Get.snackbar('Error', msg,
           backgroundColor: Colors.red,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 2));
       return false;
     }

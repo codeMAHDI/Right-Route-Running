@@ -231,7 +231,7 @@ class ApiClient {
     Get.snackbar(
       'Session Expired',
       'Please log in again to continue.',
-      snackPosition: SnackPosition.BOTTOM,
+      snackPosition: SnackPosition.TOP,
     );
   }
 }

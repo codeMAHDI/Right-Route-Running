@@ -177,7 +177,7 @@ class CreatePasswordController extends GetxController {
     Get.snackbar('Error', msg,
         backgroundColor: Colors.red,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
         duration: const Duration(seconds: 2));
   }
 
@@ -185,7 +185,7 @@ class CreatePasswordController extends GetxController {
     Get.snackbar('Success', msg,
         backgroundColor: Colors.green,
         colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
         duration: const Duration(seconds: 2));
   }
 

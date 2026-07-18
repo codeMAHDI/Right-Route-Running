@@ -353,13 +353,13 @@ class _CreateRouteAfterConfirmRouteState
                     Get.snackbar('Success', 'Voice text saved',
                         backgroundColor: Colors.green,
                         colorText: Colors.white,
-                        snackPosition: SnackPosition.BOTTOM,
+                        snackPosition: SnackPosition.TOP,
                         duration: const Duration(seconds: 1));
                   } else {
                     Get.snackbar('Warning', 'No voice text captured',
                         backgroundColor: Colors.orange,
                         colorText: Colors.white,
-                        snackPosition: SnackPosition.BOTTOM,
+                        snackPosition: SnackPosition.TOP,
                         duration: const Duration(seconds: 1));
                   }
                 });
@@ -385,7 +385,7 @@ class _CreateRouteAfterConfirmRouteState
       Get.snackbar('Success', 'File attached successfully',
           backgroundColor: Colors.green,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
     }
   }
@@ -400,7 +400,7 @@ class _CreateRouteAfterConfirmRouteState
       Get.snackbar('Success', 'Photo attached successfully',
           backgroundColor: Colors.green,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
     }
   }
@@ -440,7 +440,7 @@ class _CreateRouteAfterConfirmRouteState
               Get.snackbar('Success', 'Text saved successfully',
                   backgroundColor: Colors.green,
                   colorText: Colors.white,
-                  snackPosition: SnackPosition.BOTTOM,
+                  snackPosition: SnackPosition.TOP,
                   duration: const Duration(seconds: 1));
             },
             child: Text('Done', style: TextStyle(color: AppColors.orange))),
