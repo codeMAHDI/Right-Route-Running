@@ -5,7 +5,7 @@
 
   static const String createRoute = "/navigation/create-route/";
   static const String routePost = "/route/";
-  static const String updateRouteName = "/route/"; // Will append {id}/update-name/
+  static const String updateRouteName = "/route/";
   static const String permitStartingPoint = "/permit-starting-point/";
   static const String routePermit = "/permit/";
 

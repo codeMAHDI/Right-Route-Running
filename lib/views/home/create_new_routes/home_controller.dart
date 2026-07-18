@@ -8,6 +8,8 @@ import 'package:right_routes/core/constants/api_config/home_api_constant/home_ap
 import 'package:right_routes/core/constants/services/api_client.dart';
 import 'package:right_routes/core/constants/services/auth_service.dart';
 
+import '../history_screen/history_controller.dart';
+
 // ─── Model ───────────────────────────────────────────────────────────────────
 class DraftRouteModel {
   final String name;
@@ -320,8 +322,7 @@ class HomeController extends GetxController {
     final pText = permitText.value;
     final pFile = permitFile.value;
 
-    return rName.trim().isNotEmpty &&
-        sLat.isNotEmpty &&
+    return sLat.isNotEmpty &&
         sLng.isNotEmpty &&
         eLat.isNotEmpty &&
         eLng.isNotEmpty &&
@@ -392,15 +393,17 @@ class HomeController extends GetxController {
   }
 
   Future<void> submitCreateRoute() async {
-    final name = routeNameController.text.trim();
+    String name = routeNameController.text.trim();
     if (name.isEmpty) {
-      errorMsg.value = 'Route name is required';
-      Get.snackbar('Error', errorMsg.value,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
-          duration: const Duration(seconds: 1));
-      return;
+      int count = 0;
+      if (Get.isRegistered<HistoryController>()) {
+        count = Get.find<HistoryController>().routes.length;
+      } else {
+        // Fallback: initialize the controller temporarily or use a default
+        final tempCtrl = Get.put(HistoryController());
+        count = tempCtrl.routes.length;
+      }
+      name = (count + 1).toString().padLeft(3, '0');
     }
     if (startLat.value.isEmpty || startLng.value.isEmpty) {
       errorMsg.value = 'Start location is required';
