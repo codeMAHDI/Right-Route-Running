@@ -264,48 +264,7 @@ class ChooseYourPlan extends StatelessWidget {
                               );
                             }),
 
-                            SizedBox(height: context.h(10)),
-
-                            TextButton(
-                              onPressed: () {
-                                // planController.restoreSubscription();
-                              },
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'By clicking "Subscribe", you agree to the',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: context.sp(18),
-                                      fontFamily: 'Lato',
-                                      fontWeight: FontWeight.w500,
-                                      height: context.h(1.67),
-                                    ),
-                                  ),
-                                  GestureDetector(
-                                    onTap: () {
-                                      Get.toNamed(
-                                        AppRoutes.subscriberAgreement,
-                                      );
-                                    },
-                                    child: Text(
-                                      'RIGHT ROUTE SUBSCRIBER AGREEMENT',
-                                      style: TextStyle(
-                                        color: AppColors.purple,
-                                        fontSize: context.sp(20),
-                                        fontFamily: 'League Gothic',
-                                        fontWeight: FontWeight.w400,
-                                        height: context.h(1.50),
-                                        letterSpacing: 1,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: context.h(25)),
+                            SizedBox(height: context.h(35)),
                             Obx(() => ButtonReusable(
                               text: controller.isSubscribing.value ? 'PLEASE WAIT...' : 'SUBSCRIBE',
                               onPressed: () {
