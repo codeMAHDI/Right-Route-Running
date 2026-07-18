@@ -359,36 +359,13 @@ class CreateAnAccount extends StatelessWidget {
         ),
         SizedBox(width: context.w(7)),
         Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: "I have read & agree to the ",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: context.sp(16),
-                    fontFamily: 'Lato',
-                    height: 1.38,
-                  ),
-                ),
-                TextSpan(
-                  text: "Terms of Use",
-                  style: TextStyle(
-                    color: AppColors.purple,
-                    fontSize: context.sp(16),
-                    fontFamily: 'Lato',
-                    height: 1.38,
-                    decoration: TextDecoration.underline,
-                  ),
-                  recognizer: TapGestureRecognizer()
-                    ..onTap = controller.viewTermsOfUse,
-                ),
-                TextSpan(
-                  text: ".",
-                  style:
-                      TextStyle(color: Colors.white, fontSize: context.sp(16)),
-                ),
-              ],
+          child: Text(
+            "I consent to receive emails, OTPs, push notifications, and SMS/text messages from RightRoute related to my account and use of the app. Message and data rates may apply.",
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: context.sp(14),
+              fontFamily: 'Lato',
+              height: 1.38,
             ),
           ),
         ),
@@ -414,31 +391,74 @@ class CreateAnAccount extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: "I have read & understand the ",
+                    text: "I have read, understand and agree to the ",
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: context.sp(16),
+                      fontSize: context.sp(14),
                       fontFamily: 'Lato',
                       height: 1.38,
                     ),
                   ),
                   TextSpan(
-                    text: "Privacy & Policy",
+                    text: "Terms of Service",
                     style: TextStyle(
                       color: AppColors.purple,
-                      fontSize: context.sp(16),
+                      fontSize: context.sp(14),
                       fontFamily: 'Lato',
                       height: 1.38,
+                      decoration: TextDecoration.underline,
+                    ),
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = controller.viewTermsOfUse,
+                  ),
+                  TextSpan(
+                    text: ", ",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: context.sp(14),
+                      fontFamily: 'Lato',
+                      height: 1.38,
+                    ),
+                  ),
+                  TextSpan(
+                    text: "Privacy Policy",
+                    style: TextStyle(
+                      color: AppColors.purple,
+                      fontSize: context.sp(14),
+                      fontFamily: 'Lato',
+                      height: 1.38,
+                      decoration: TextDecoration.underline,
                     ),
                     recognizer: TapGestureRecognizer()
                       ..onTap = controller.viewPrivacyPolicy,
                   ),
                   TextSpan(
-                    text:
-                        ", and understand the nature of my consent to the collection, use and/or disclosure of my personal data and the consequences of such consent.",
+                    text: ", and ",
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: context.sp(16),
+                      fontSize: context.sp(14),
+                      fontFamily: 'Lato',
+                      height: 1.38,
+                    ),
+                  ),
+                  TextSpan(
+                    text: "Disclaimer",
+                    style: TextStyle(
+                      color: AppColors.purple,
+                      fontSize: context.sp(14),
+                      fontFamily: 'Lato',
+                      height: 1.38,
+                      decoration: TextDecoration.underline,
+                    ),
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = controller.viewDisclaimer,
+                  ),
+                  TextSpan(
+                    text:
+                        ". I understand the nature of my consent to the collection, use and/or disclosure of my personal data and the consequences of such consent.",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: context.sp(14),
                       fontFamily: 'Lato',
                       height: 1.38,
                     ),

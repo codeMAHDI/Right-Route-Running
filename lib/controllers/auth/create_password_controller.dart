@@ -6,6 +6,7 @@ import '../../../core/constants/services/auth_service.dart';
 import 'package:right_routes/views/authentication/create_an_account/register_api_service.dart';
 import 'package:right_routes/views/authentication/privacy_policy/privacy_policy.dart';
 import 'package:right_routes/views/authentication/terms_of_service/terms_of_service.dart';
+import 'package:right_routes/views/authentication/disclaimer/disclaimer.dart';
 
 class CreatePasswordController extends GetxController {
   final RegisterApiService _apiService = Get.put(RegisterApiService());
@@ -115,6 +116,10 @@ class CreatePasswordController extends GetxController {
 
   void viewPrivacyPolicy() {
     Get.to(() => PrivacyPolicy());
+  }
+
+  void viewDisclaimer() {
+    Get.to(() => DisclaimerModal());
   }
 
   Future<void> createAccount() async {
