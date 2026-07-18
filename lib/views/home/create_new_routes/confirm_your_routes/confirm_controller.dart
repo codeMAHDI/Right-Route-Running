@@ -64,7 +64,7 @@ class ConfirmRouteController extends GetxController {
   // ─────────────────────────────────────────────────────────────
   // PUBLIC NON-REACTIVE  (set once, read by view)
   final TextEditingController routeNameController = TextEditingController();
-  LatLng currentLocation = const LatLng(43.5460, -96.7313);
+  LatLng currentLocation = const LatLng(39.8283, -98.5795);
 
   String? currentRouteId;
   String? currentPermitId;
@@ -84,7 +84,7 @@ class ConfirmRouteController extends GetxController {
   final List<Symbol> _waypointSymbols = [];
   final List<Line> _routeLines = [];
   
-  LatLng _mapCenter = const LatLng(43.5460, -96.7313);
+  LatLng _mapCenter = const LatLng(39.8283, -98.5795);
   double _mapZoom = 11.0;
   bool _iconsLoaded = false;
   int? _draggingPinIndex;
@@ -136,6 +136,14 @@ class ConfirmRouteController extends GetxController {
       _clearWaypointControllers();
       final permitState = PermitState(permitId: 'new');
       editablePermits.add(permitState);
+
+      final startLatStr = args['startLat'] as String?;
+      final startLngStr = args['startLng'] as String?;
+
+      if (startLatStr != null && startLngStr != null && startLatStr.isNotEmpty && startLngStr.isNotEmpty) {
+        currentLocation = LatLng(double.parse(startLatStr), double.parse(startLngStr));
+        _mapCenter = currentLocation;
+      }
 
       LatLng? coordFor(String label) {
         for (final c in coordsList) {

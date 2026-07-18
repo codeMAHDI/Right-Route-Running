@@ -379,7 +379,7 @@ class _EditConfirmStartYourRouteState extends State<EditConfirmStartYourRoute> {
             styleString: _kMapStyle,
             initialCameraPosition: CameraPosition(
               target: controller.currentLocation,
-              zoom: 11.0,
+              zoom: controller.currentLocation.latitude == 39.8283 ? 4.0 : 11.0,
             ),
             onMapCreated: controller.onMapCreated,
             onStyleLoadedCallback: controller.onStyleLoaded,

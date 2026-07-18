@@ -454,6 +454,9 @@ class HomeController extends GetxController {
     isCreating.value = false;
 
     if (result['success'] == true) {
+      final sLat = startLat.value;
+      final sLng = startLng.value;
+      
       AuthService.clearDraftRouteData('home');
       resetNewRouteData();
       Get.snackbar('Success', result['message'] ?? 'Route created successfully',
@@ -462,10 +465,12 @@ class HomeController extends GetxController {
           snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 1));
       Get.toNamed(
-        AppRoutes.confirmYourRoutes, // Adjust as needed if the route changes
+        AppRoutes.confirmYourRoutes,
         arguments: {
           'routeName': result['name'],
           'routeId': result['id'],
+          'startLat': sLat,
+          'startLng': sLng,
         },
       );
     } else {

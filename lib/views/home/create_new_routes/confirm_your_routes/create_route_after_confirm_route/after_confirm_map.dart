@@ -28,6 +28,89 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
   Line? _routeLine;
   double _routeDistanceMeters = 0.0;
   int _pickingState = 0; // 0=Start, 1=End, 2=Done
+  
+  LatLng? _initialPosition;
+  bool _isLoadingInitialLocation = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _determineInitialLocation();
+  }
+
+  Future<void> _determineInitialLocation() async {
+    if (_ctrl.startLat.value.isNotEmpty && _ctrl.startLng.value.isNotEmpty) {
+      double? lat = double.tryParse(_ctrl.startLat.value);
+      double? lng = double.tryParse(_ctrl.startLng.value);
+      if (lat != null && lng != null) {
+        if (mounted) {
+          setState(() {
+            _initialPosition = LatLng(lat, lng);
+            _isLoadingInitialLocation = false;
+          });
+        }
+        return;
+      }
+    }
+    
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        _setFallbackLocation();
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          _setFallbackLocation();
+          return;
+        }
+      }
+      if (permission == LocationPermission.deniedForever) {
+        _setFallbackLocation();
+        return;
+      }
+      
+      Position? pos = await Geolocator.getLastKnownPosition();
+      if (pos != null) {
+        if (mounted) {
+          setState(() {
+            _initialPosition = LatLng(pos!.latitude, pos.longitude);
+            _isLoadingInitialLocation = false;
+          });
+        }
+        return;
+      }
+      
+      pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 4),
+        ),
+      );
+      if (pos != null) {
+        if (mounted) {
+          setState(() {
+            _initialPosition = LatLng(pos!.latitude, pos.longitude);
+            _isLoadingInitialLocation = false;
+          });
+        }
+        return;
+      }
+    } catch (_) {}
+    
+    _setFallbackLocation();
+  }
+
+  void _setFallbackLocation() {
+    if (mounted) {
+      setState(() {
+        _initialPosition = const LatLng(39.8283, -98.5795);
+        _isLoadingInitialLocation = false;
+      });
+    }
+  }
 
   void _updatePickingState() {
     if (_ctrl.endLat.value.isNotEmpty) {
@@ -42,6 +125,21 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoadingInitialLocation) {
+      return Container(
+        height: widget.isFullScreen ? double.infinity : 300.h,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F173A),
+          borderRadius: BorderRadius.circular(4.r),
+          border: Border.all(color: Colors.white10),
+        ),
+        child: const Center(
+          child: CircularProgressIndicator(color: Color(0xFFF58842)),
+        ),
+      );
+    }
+
     return Container(
       height: widget.isFullScreen ? double.infinity : 300.h,
       width: double.infinity,
@@ -55,9 +153,9 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
             styleString:
                 // 'https://api.maptiler.com/maps/openstreetmap/style.json?key=dHNKoVs9jL46w6oUpFt3',
                 'https://api.maptiler.com/maps/streets-v2/style.json?key=dHNKoVs9jL46w6oUpFt3',
-            initialCameraPosition: const CameraPosition(
-              target: LatLng(43.5460, -96.7313), // Default center
-              zoom: 11.0,
+            initialCameraPosition: CameraPosition(
+              target: _initialPosition!,
+              zoom: 14.0,
             ),
             myLocationEnabled: true,
             compassEnabled: false,
