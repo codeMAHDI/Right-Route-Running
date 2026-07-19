@@ -202,16 +202,23 @@ class DriveController extends GetxController
       final lngSpan = (maxLng - minLng).abs();
       final maxSpan = latSpan > lngSpan ? latSpan : lngSpan;
       
-      int dynamicMaxZoom = 13;
-      if (maxSpan > 10) {
-        dynamicMaxZoom = 9; // Cross-country (> 1000km)
+      int dynamicMaxZoom = 14;
+      if (maxSpan > 100) {
+        dynamicMaxZoom = 3; // Global route (e.g., USA to China). Entire world is 64 tiles.
+      } else if (maxSpan > 40) {
+        dynamicMaxZoom = 5; // Continental route (e.g., Europe to Asia). 
+      } else if (maxSpan > 10) {
+        dynamicMaxZoom = 7; // Cross-country (> 1000km). Tiles are ~300km wide.
       } else if (maxSpan > 5) {
-        dynamicMaxZoom = 10; // State-wide (> 500km)
+        dynamicMaxZoom = 9; // State-wide (> 500km). Tiles are ~75km wide.
       } else if (maxSpan > 2) {
-        dynamicMaxZoom = 11; // Inter-city (> 200km)
+        dynamicMaxZoom = 10; // Inter-city (> 200km). Tiles are ~40km wide.
       } else if (maxSpan > 0.5) {
-        dynamicMaxZoom = 12; // City-wide (> 50km)
+        dynamicMaxZoom = 12; // City-wide (> 50km). Tiles are ~10km wide.
       }
+      
+      // Ensure minZoom is always strictly less than or equal to maxZoom to prevent Native crash
+      double dynamicMinZoom = dynamicMaxZoom > 4 ? 4.0 : dynamicMaxZoom.toDouble();
 
       final definition = OfflineRegionDefinition(
         bounds: LatLngBounds(
@@ -220,7 +227,7 @@ class DriveController extends GetxController
         ),
         mapStyleUrl:
             'https://api.maptiler.com/maps/streets-v2/style.json?key=N2YLLvhtmoQzVSf9VfF9',
-        minZoom: 9,
+        minZoom: dynamicMinZoom,
         maxZoom: dynamicMaxZoom.toDouble(),
       );
 

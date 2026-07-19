@@ -59,7 +59,11 @@ class HistoryController extends GetxController {
       debugPrint('Error fetching routes: $e');
       String errorMsg = 'An error occurred while fetching routes';
       if (e is dio.DioException) {
-        errorMsg = 'Server Error (Status: ${e.response?.statusCode ?? "Unknown"}): ${e.message}';
+        if (e.type == dio.DioExceptionType.connectionError || e.type == dio.DioExceptionType.connectionTimeout || e.type == dio.DioExceptionType.unknown) {
+          errorMsg = 'No internet connection. Please check your network and try again.';
+        } else {
+          errorMsg = 'Server Error: Unable to fetch history at this time.';
+        }
       }
       Get.snackbar(
         'Error',
