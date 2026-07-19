@@ -197,6 +197,22 @@ class DriveController extends GetxController
       minLng = minLng.clamp(-180.0, 180.0);
       maxLng = maxLng.clamp(-180.0, 180.0);
 
+      // Dynamically calculate maxZoom based on route size to prevent massive downloads
+      final latSpan = (maxLat - minLat).abs();
+      final lngSpan = (maxLng - minLng).abs();
+      final maxSpan = latSpan > lngSpan ? latSpan : lngSpan;
+      
+      int dynamicMaxZoom = 13;
+      if (maxSpan > 10) {
+        dynamicMaxZoom = 9; // Cross-country (> 1000km)
+      } else if (maxSpan > 5) {
+        dynamicMaxZoom = 10; // State-wide (> 500km)
+      } else if (maxSpan > 2) {
+        dynamicMaxZoom = 11; // Inter-city (> 200km)
+      } else if (maxSpan > 0.5) {
+        dynamicMaxZoom = 12; // City-wide (> 50km)
+      }
+
       final definition = OfflineRegionDefinition(
         bounds: LatLngBounds(
           southwest: LatLng(minLat, minLng),
@@ -204,8 +220,8 @@ class DriveController extends GetxController
         ),
         mapStyleUrl:
             'https://api.maptiler.com/maps/streets-v2/style.json?key=N2YLLvhtmoQzVSf9VfF9',
-        minZoom: 10,
-        maxZoom: 16,
+        minZoom: 9,
+        maxZoom: dynamicMaxZoom.toDouble(),
       );
 
       final completer = Completer<void>();
@@ -250,7 +266,7 @@ class DriveController extends GetxController
       
       String errorMsg = 'Failed to download map: $e';
       if (e.toString().contains('429') || e.toString().contains('RATE_LIMIT')) {
-        errorMsg = 'API Rate Limit Exceeded: The map provider (MapTiler Free Tier) blocked the bulk download. Please upgrade your API key or try a smaller route.';
+        errorMsg = 'API Burst Limit Exceeded: The route is too large, causing too many tiles to be downloaded at once. Please try a smaller route.';
       }
 
       Get.snackbar(
