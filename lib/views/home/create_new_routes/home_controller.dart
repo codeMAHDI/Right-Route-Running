@@ -396,12 +396,16 @@ class HomeController extends GetxController {
     String name = routeNameController.text.trim();
     if (name.isEmpty) {
       int count = 0;
-      if (Get.isRegistered<HistoryController>()) {
+      if (Get.isRegistered<HistoryController>() && Get.find<HistoryController>().routes.isNotEmpty) {
         count = Get.find<HistoryController>().routes.length;
       } else {
-        // Fallback: initialize the controller temporarily or use a default
-        final tempCtrl = Get.put(HistoryController());
-        count = tempCtrl.routes.length;
+        try {
+          final url = Uri.parse('${HomeApiConstant.baseUrl}${HomeApiConstant.routePost}');
+          final response = await ApiClient.get(url);
+          if (response.statusCode == 200 || response.statusCode == 201) {
+            count = response.data['count'] ?? (response.data['data'] as List?)?.length ?? 0;
+          }
+        } catch (_) {}
       }
       name = (count + 1).toString().padLeft(3, '0');
     }

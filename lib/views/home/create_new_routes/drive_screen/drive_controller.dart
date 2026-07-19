@@ -651,7 +651,7 @@ class DriveController extends GetxController
           geometry: passedGeometry,
           lineColor: '#2196F3', // Blue
           lineWidth: 8.0,
-          lineOpacity: 0.9,
+          lineOpacity: 0.4,
           lineJoin: 'round',
         ));
       } catch (_) {}
@@ -664,7 +664,7 @@ class DriveController extends GetxController
           geometry: remainingGeometry,
           lineColor: '#F28546', // Orange
           lineWidth: 8.0,
-          lineOpacity: 0.9,
+          lineOpacity: 0.4,
           lineJoin: 'round',
         ));
       } catch (_) {}

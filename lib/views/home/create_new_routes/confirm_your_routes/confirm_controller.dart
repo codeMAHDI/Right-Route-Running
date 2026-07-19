@@ -391,21 +391,30 @@ class ConfirmRouteController extends GetxController {
         await mapController!.updateSymbol(
             annotation,
             SymbolOptions(
-              iconOffset: const Offset(0, -40),
-              textOffset: isStartOrEnd ? null : const Offset(0, -2.7),
+              iconSize: isStartOrEnd ? 2.5 : 1.2,
+              iconOffset: const Offset(0, 0),
+              textOffset: isStartOrEnd ? null : const Offset(0, 0.6),
             ));
+        return;
       }
 
-      if (wpIndex < permit.positions.length) {
-        permit.positions[wpIndex] = current;
+      if (eventType == DragEventType.drag) {
+        return; // MapLibre handles the visual movement during drag natively
       }
 
       if (eventType == DragEventType.end) {
         isDragging.value = false;
+
+        if (wpIndex < permit.positions.length) {
+          permit.positions[wpIndex] = current;
+        }
+
         final bool isStartOrEnd = wpIndex == 0 || (wpIndex == permit.positions.length - 1 && permit.positions.length > 1);
+        final bool isSelected = wpIndex < permit.selectedStates.length && permit.selectedStates[wpIndex];
         await mapController!.updateSymbol(
             annotation,
             SymbolOptions(
+              iconSize: isStartOrEnd ? (isSelected ? 1.2 : 1.0) : (isSelected ? 0.55 : 0.45),
               iconOffset: const Offset(0, 0),
               textOffset: isStartOrEnd ? null : const Offset(0, 0.6),
             ));
@@ -492,8 +501,9 @@ class ConfirmRouteController extends GetxController {
   // MAP DRAWING
   // ─────────────────────────────────────────────────────────────
   Future<void> _refreshMap() async {
-    await _addAllMarkers();
+    if (mapController == null) return;
     await _drawRealRoadPolyline();
+    await _addAllMarkers();
     _calculateDistance();
     _fitMapToWaypoints();
   }
@@ -586,7 +596,7 @@ class ConfirmRouteController extends GetxController {
       for (final permit in editablePermits) {
         if (!permit.isExpanded.value || permit.positions.length < 2) continue;
         
-        final routeGeometry = await _fetchOsrmRoute(List.from(permit.positions));
+        final routeGeometry = await _fetchOsrmRoute(permit);
 
         if (generation != _routeGeneration) return;
         if (mapController == null) return;
@@ -595,7 +605,7 @@ class ConfirmRouteController extends GetxController {
           geometry: routeGeometry,
           lineColor: '#FF6B35',
           lineWidth: 5.0,
-          lineOpacity: 0.9,
+          lineOpacity: 0.4,
           lineJoin: 'round',
         ));
         _routeLines.add(line);
@@ -610,7 +620,8 @@ class ConfirmRouteController extends GetxController {
     }
   }
 
-  Future<List<LatLng>> _fetchOsrmRoute(List<LatLng> points) async {
+  Future<List<LatLng>> _fetchOsrmRoute(PermitState permit) async {
+    final points = permit.positions;
     final coordStr =
         points.map((p) => '${p.longitude},${p.latitude}').join(';');
     final uri =
@@ -623,6 +634,18 @@ class ConfirmRouteController extends GetxController {
 
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
+          
+          // Snap waypoint pins to the road
+          final waypoints = data['waypoints'] as List?;
+          if (waypoints != null && waypoints.length == points.length) {
+            for (int i = 0; i < waypoints.length; i++) {
+              final loc = waypoints[i]['location'] as List?;
+              if (loc != null && loc.length >= 2) {
+                permit.positions[i] = LatLng((loc[1] as num).toDouble(), (loc[0] as num).toDouble());
+              }
+            }
+          }
+
           final routes = data['routes'] as List?;
           if (routes != null && routes.isNotEmpty) {
             final geometry = (routes[0] as Map<String, dynamic>)['geometry']

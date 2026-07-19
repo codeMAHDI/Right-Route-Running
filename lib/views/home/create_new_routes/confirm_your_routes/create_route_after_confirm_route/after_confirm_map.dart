@@ -425,7 +425,7 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
                 geometry: routeGeometry,
                 lineColor: '#F58842',
                 lineWidth: 5.0,
-                lineOpacity: 0.9,
+                lineOpacity: 0.4,
                 lineJoin: 'round',
               ),
             );
@@ -438,7 +438,7 @@ class _AfterConfirmMapState extends State<AfterConfirmMap> {
               geometry: routeGeometry,
               lineColor: '#F58842',
               lineWidth: 5.0,
-              lineOpacity: 0.9,
+              lineOpacity: 0.4,
               lineJoin: 'round',
             ),
           );

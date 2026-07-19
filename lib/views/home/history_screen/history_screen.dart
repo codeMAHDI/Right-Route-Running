@@ -11,7 +11,7 @@ import 'history_controller.dart';
 class HistoryScreen extends StatelessWidget {
   HistoryScreen({super.key});
 
-  final controller = Get.put(HistoryController());
+  HistoryController get controller => Get.put(HistoryController());
 
   @override
   Widget build(BuildContext context) {

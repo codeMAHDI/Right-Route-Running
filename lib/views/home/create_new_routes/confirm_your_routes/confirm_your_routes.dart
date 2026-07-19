@@ -55,25 +55,24 @@ class _EditConfirmStartYourRouteState extends State<EditConfirmStartYourRoute> {
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
-      child: Scaffold(
-        resizeToAvoidBottomInset: false,
-        backgroundColor: _C.darkBg,
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage(ImageManager.mapBackground),
-              fit: BoxFit.cover,
-            ),
+      child: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage(ImageManager.mapBackground),
+            fit: BoxFit.cover,
           ),
-          child: SafeArea(
+        ),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
             child: isLandscape
                 ? _buildLandscapeLayout(context)
                 : _buildPortraitLayout(context),
           ),
+          bottomNavigationBar: const CustomNavbar(),
         ),
-        bottomNavigationBar: const CustomNavbar(),
       ),
     );
   }
@@ -1167,7 +1166,7 @@ class FullScreenMap extends StatelessWidget {
                     controller.onMapLongClick(latLng),
                 gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
                   Factory<OneSequenceGestureRecognizer>(
-                    () => EagerGestureRecognizer(),
+                        () => EagerGestureRecognizer(),
                   ),
                 },
                 myLocationEnabled: true,
@@ -1244,9 +1243,133 @@ class FullScreenMap extends StatelessWidget {
                   ),
                 );
               }),
+              Obx(() {
+                if (!controller.isAddingPinMode.value)
+                  return const SizedBox.shrink();
+                return Positioned(
+                  top: context.h(10),
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: context.w(14), vertical: context.h(6)),
+                      decoration: BoxDecoration(
+                        color: AppColors.orange.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(context.r(20)),
+                      ),
+                      child: Text(
+                        'Tap anywhere on map to add pin',
+                        style: TextStyle(
+                            color: AppColors.white,
+                            fontSize: context.sp(12),
+                            fontFamily: 'Lato',
+                            fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              Obx(() {
+                if (!controller.isDragging.value)
+                  return const SizedBox.shrink();
+                return Positioned(
+                  top: context.h(10),
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: context.w(14), vertical: context.h(6)),
+                      decoration: BoxDecoration(
+                          color: AppColors.black.withValues(alpha: 0.54),
+                          borderRadius: BorderRadius.circular(context.r(20))),
+                      child: Text('Drag pin to reposition',
+                          style: TextStyle(
+                              color: AppColors.white,
+                              fontSize: context.sp(12),
+                              fontFamily: 'Lato')),
+                    ),
+                  ),
+                );
+              }),
+              Positioned(
+                bottom: context.h(60),
+                left: context.w(15),
+                right: context.w(15),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Obx(() =>
+                            _actionBtn(
+                              context,
+                              controller.isAddingPinMode.value
+                                  ? 'Tap Map'
+                                  : 'Add Pin',
+                              color: AppColors.orange,
+                              onTap: () {
+                                FocusScope.of(context).unfocus();
+                                controller.toggleAddPinMode();
+                              },
+                            )),
+                        _actionBtn(
+                          context,
+                          'Update',
+                          color: _C.green,
+                          onTap: () {
+                            FocusScope.of(context).unfocus();
+                            controller.updateRoute();
+                            Navigator.pop(
+                                context); // Optional: Pop when updating
+                          },
+                        ),
+                      ],
+                    ),
+                    _actionBtn(
+                      context,
+                      'Delete Pin',
+                      color: AppColors.orange,
+                      onTap: () {
+                        FocusScope.of(context).unfocus();
+                        controller.deleteSelectedMapPin();
+                      },
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _actionBtn(BuildContext context, String label,
+      {required Color color, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+            horizontal: context.w(6), vertical: context.h(4)),
+        decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(context.r(7)),
+            boxShadow: [
+              BoxShadow(
+                  color: AppColors.black.withValues(alpha: 0.25),
+                  blurRadius: 3,
+                  offset: const Offset(0, 1))
+            ]),
+        child: Text(label,
+            style: TextStyle(
+                color: AppColors.white,
+                fontSize: context.sp(14),
+                fontWeight: FontWeight.w900,
+                fontFamily: 'Lato',
+                letterSpacing: 0.5)),
       ),
     );
   }
