@@ -9,6 +9,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'dart:ui' as ui;
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:right_routes/core/constants/services/route_permit_service.dart';
 import 'package:right_routes/core/constants/services/offline_route_service.dart';
 import 'package:right_routes/utils/map_icon_util.dart';
@@ -661,8 +662,43 @@ class DriveController extends GetxController
     // 1. Fetch full route only ONCE or if it's missing
     if (_fullRouteGeometry == null) {
       final cleanWaypoints = waypointPositions.where((p) => p.latitude != 0.0 && p.longitude != 0.0).toList();
+      
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      String cacheKey = 'route_geometry_$routeId';
+      
       _fullRouteGeometry = await fetchOSRMRoute(cleanWaypoints);
-      _fullRouteGeometry ??= cleanWaypoints; // Fallback to straight lines
+      
+      if (_fullRouteGeometry != null && routeId.isNotEmpty) {
+        // Save to cache for offline use
+        List<Map<String, double>> cacheData = _fullRouteGeometry!.map((p) => {'lat': p.latitude, 'lng': p.longitude}).toList();
+        await prefs.setString(cacheKey, json.encode(cacheData));
+        debugPrint('✅ Saved route geometry to local cache!');
+      } else {
+        // Fallback to cache if offline
+        if (routeId.isNotEmpty) {
+          String? cachedJson = prefs.getString(cacheKey);
+          if (cachedJson != null) {
+            try {
+              List<dynamic> decoded = json.decode(cachedJson);
+              _fullRouteGeometry = decoded.map((e) => LatLng((e['lat'] as num).toDouble(), (e['lng'] as num).toDouble())).toList();
+              debugPrint('✅ Loaded route geometry from local cache!');
+            } catch(e) {
+              debugPrint('Error parsing cached geometry: $e');
+            }
+          }
+        }
+        
+        if (_fullRouteGeometry == null) {
+          Get.snackbar(
+            'Offline Mode / Route Error',
+            'Could not fetch road geometry. Drawing a direct straight line instead.',
+            backgroundColor: Colors.orange.shade700,
+            colorText: Colors.white,
+            snackPosition: SnackPosition.TOP,
+          );
+          _fullRouteGeometry = cleanWaypoints; // Fallback to straight lines
+        }
+      }
     }
 
     if (_fullRouteGeometry == null || _fullRouteGeometry!.isEmpty) return;
