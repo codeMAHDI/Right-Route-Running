@@ -266,7 +266,7 @@ class DriveController extends GetxController
       
       String errorMsg = 'Failed to download map: $e';
       if (e.toString().contains('429') || e.toString().contains('RATE_LIMIT')) {
-        errorMsg = 'API Burst Limit Exceeded: The route is too large, causing too many tiles to be downloaded at once. Please try a smaller route.';
+        errorMsg = 'Route is too large to download at once. Please create a shorter route for offline use.';
       }
 
       Get.snackbar(
