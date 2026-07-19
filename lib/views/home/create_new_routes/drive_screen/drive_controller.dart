@@ -151,8 +151,15 @@ class DriveController extends GetxController
     }
   }
 
+  final RxDouble downloadProgress = 0.0.obs;
+  final RxBool isDownloading = false.obs;
+
   Future<void> downloadOfflineMap() async {
     if (waypointPositions.isEmpty) return;
+    if (isDownloading.value) return;
+
+    isDownloading.value = true;
+    downloadProgress.value = 0.0;
 
     Get.snackbar(
       'Downloading Map',
@@ -195,12 +202,25 @@ class DriveController extends GetxController
         maxZoom: 16,
       );
 
+      final completer = Completer<void>();
+
       await downloadOfflineRegion(
         definition,
         metadata: {
           'name': 'Drive Route Offline Map',
         },
+        onEvent: (status) {
+          if (status is InProgress) {
+            downloadProgress.value = status.progress / 100.0;
+          } else if (status is Success) {
+            if (!completer.isCompleted) completer.complete();
+          } else if (status is Error) {
+            if (!completer.isCompleted) completer.completeError(status.cause);
+          }
+        },
       );
+
+      await completer.future;
 
       // Save route coordinates locally
       final String generatedRouteId = routeId.isNotEmpty ? routeId : 'route_${DateTime.now().millisecondsSinceEpoch}';
@@ -210,6 +230,8 @@ class DriveController extends GetxController
         waypoints: waypointPositions,
       );
 
+      isDownloading.value = false;
+
       Get.snackbar(
         'Download Complete',
         'Offline map has been successfully downloaded.',
@@ -218,6 +240,7 @@ class DriveController extends GetxController
         snackPosition: SnackPosition.TOP,
       );
     } catch (e) {
+      isDownloading.value = false;
       debugPrint('❌ [DriveController] Error downloading offline map: $e');
       Get.snackbar(
         'Error',

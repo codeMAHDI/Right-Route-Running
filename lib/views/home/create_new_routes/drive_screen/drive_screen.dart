@@ -71,7 +71,13 @@ class DriveRouteMap extends StatelessWidget {
                         ctrl.stopDriveApi();
                         Get.back();
                       }),
-                      _btn(context, 'Download', ctrl.downloadOfflineMap),
+                      Obx(() => _btn(
+                            context,
+                            ctrl.isDownloading.value
+                                ? '${(ctrl.downloadProgress.value * 100).toInt()}%'
+                                : 'Download',
+                            ctrl.isDownloading.value ? () {} : ctrl.downloadOfflineMap,
+                          )),
                       _btn(context, 'Recenter', ctrl.recenter),
                       _btn(context, 'Cancel', () {
                         ctrl.cancelDriveApi();
