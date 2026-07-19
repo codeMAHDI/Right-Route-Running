@@ -267,8 +267,8 @@ class _HomeScreenMapState extends State<HomeScreenMap> with WidgetsBindingObserv
         children: [
           MapLibreMap(
             styleString:
-                // 'https://api.maptiler.com/maps/openstreetmap/style.json?key=dHNKoVs9jL46w6oUpFt3',
-                'https://api.maptiler.com/maps/streets-v2/style.json?key=dHNKoVs9jL46w6oUpFt3',
+                // 'https://api.maptiler.com/maps/openstreetmap/style.json?key=N2YLLvhtmoQzVSf9VfF9',
+                'https://api.maptiler.com/maps/streets-v2/style.json?key=N2YLLvhtmoQzVSf9VfF9',
             initialCameraPosition: CameraPosition(
               target: _initialPosition!,
               zoom: 14.0,

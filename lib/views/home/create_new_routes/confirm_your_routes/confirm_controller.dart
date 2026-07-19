@@ -39,7 +39,7 @@ class ConfirmRouteController extends GetxController {
   // ─────────────────────────────────────────────────────────────
   // CONSTANTS
   // ─────────────────────────────────────────────────────────────
-  static const String _maptilerKey = 'dHNKoVs9jL46w6oUpFt3';
+  static const String _maptilerKey = 'N2YLLvhtmoQzVSf9VfF9';
   static const String _osrmBase =
       'https://router.project-osrm.org/route/v1/driving';
   static const Duration _osrmTimeout = Duration(seconds: 15);

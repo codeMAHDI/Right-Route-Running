@@ -163,11 +163,11 @@ class DriveController extends GetxController
 
     Get.snackbar(
       'Downloading Map',
-      'Started downloading offline map for this route...',
+      'Please stay on this screen until the download finishes. This may take a minute...',
       snackPosition: SnackPosition.TOP,
       backgroundColor: Colors.blue.withValues(alpha: 0.9),
       colorText: Colors.white,
-      duration: const Duration(seconds: 3),
+      duration: const Duration(seconds: 4),
     );
 
     try {
@@ -191,13 +191,19 @@ class DriveController extends GetxController
       minLng = minLng - (lngPadding == 0 ? 0.05 : lngPadding);
       maxLng = maxLng + (lngPadding == 0 ? 0.05 : lngPadding);
 
+      // Ensure bounds are valid
+      minLat = minLat.clamp(-90.0, 90.0);
+      maxLat = maxLat.clamp(-90.0, 90.0);
+      minLng = minLng.clamp(-180.0, 180.0);
+      maxLng = maxLng.clamp(-180.0, 180.0);
+
       final definition = OfflineRegionDefinition(
         bounds: LatLngBounds(
           southwest: LatLng(minLat, minLng),
           northeast: LatLng(maxLat, maxLng),
         ),
         mapStyleUrl:
-            'https://api.maptiler.com/maps/streets-v2/style.json?key=dHNKoVs9jL46w6oUpFt3',
+            'https://api.maptiler.com/maps/streets-v2/style.json?key=N2YLLvhtmoQzVSf9VfF9',
         minZoom: 10,
         maxZoom: 16,
       );
@@ -222,7 +228,6 @@ class DriveController extends GetxController
 
       await completer.future;
 
-      // Save route coordinates locally
       final String generatedRouteId = routeId.isNotEmpty ? routeId : 'route_${DateTime.now().millisecondsSinceEpoch}';
       await OfflineRouteService.saveOfflineRoute(
         routeId: generatedRouteId,
@@ -242,12 +247,19 @@ class DriveController extends GetxController
     } catch (e) {
       isDownloading.value = false;
       debugPrint('❌ [DriveController] Error downloading offline map: $e');
+      
+      String errorMsg = 'Failed to download map: $e';
+      if (e.toString().contains('429') || e.toString().contains('RATE_LIMIT')) {
+        errorMsg = 'API Rate Limit Exceeded: The map provider (MapTiler Free Tier) blocked the bulk download. Please upgrade your API key or try a smaller route.';
+      }
+
       Get.snackbar(
         'Error',
-        'Failed to download map',
+        errorMsg,
         backgroundColor: Colors.red.withValues(alpha: 0.9),
         colorText: Colors.white,
         snackPosition: SnackPosition.TOP,
+        duration: const Duration(seconds: 6),
       );
     }
   }

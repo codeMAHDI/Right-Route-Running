@@ -25,7 +25,7 @@ class DriveRouteMap extends StatelessWidget {
             },
             child: MapLibreMap(
               styleString:
-                  'https://api.maptiler.com/maps/streets-v2/style.json?key=dHNKoVs9jL46w6oUpFt3',
+                  'https://api.maptiler.com/maps/streets-v2/style.json?key=N2YLLvhtmoQzVSf9VfF9',
               initialCameraPosition: CameraPosition(
                 target: LatLng(ctrl.vehicleLat.value, ctrl.vehicleLng.value),
                 zoom: 14.0,

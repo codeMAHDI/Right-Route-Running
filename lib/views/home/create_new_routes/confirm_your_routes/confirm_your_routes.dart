@@ -19,7 +19,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../drive_screen/drive_screen.dart';
 
 // ─── Map Style ────────────────────────────────────────────────────────────────
-const _kMapTilerKey = 'dHNKoVs9jL46w6oUpFt3';
+const _kMapTilerKey = 'N2YLLvhtmoQzVSf9VfF9';
 const _kMapStyle =
     // 'https://api.maptiler.com/maps/openstreetmap/style.json?key=$_kMapTilerKey';
     'https://api.maptiler.com/maps/streets-v2/style.json?key=$_kMapTilerKey';
